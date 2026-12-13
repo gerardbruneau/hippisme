@@ -36,6 +36,17 @@ node server.js
 
 Puis ouvrir <http://localhost:8099>.
 
+### Version mono-fichier et Docker
+
+`node build-single.js` produit `dist/hippisme.js` : serveur, modules et interface dans un seul fichier, ce qui
+évite toute arborescence sur le NAS. Le `docker-compose.yml` fourni monte ce fichier dans un conteneur
+`node:20-alpine`, expose le port 38501 et redémarre automatiquement. Voir `INSTALLATION_NAS.md`.
+
+### Thème
+
+Thème clair par défaut, thème sombre disponible par le bouton de l'en-tête. Le choix est mémorisé dans le
+navigateur ; `?theme=sombre` force le thème sombre pour une capture ou un lien.
+
 Variables d'environnement :
 
 | Variable | Défaut | Rôle |

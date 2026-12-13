@@ -315,10 +315,26 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
+// En version mono-fichier, les pages sont embarquées dans le script (global.__ASSETS__).
+const ASSETS = global.__ASSETS__ || null;
+
 function servirStatique(req, res) {
   const url = new URL(req.url, 'http://localhost');
   let chemin = decodeURIComponent(url.pathname);
   if (chemin === '/') chemin = '/index.html';
+  if (ASSETS) {
+    const contenu = ASSETS[chemin];
+    if (contenu === undefined) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('introuvable');
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': MIME[path.extname(chemin)] || 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-cache',
+    });
+    res.end(contenu);
+    return;
+  }
   const fichier = path.join(PUBLIC_DIR, path.normalize(chemin).replace(/^(\.\.[/\\])+/, ''));
   if (!fichier.startsWith(PUBLIC_DIR)) {
     res.writeHead(403).end('interdit');

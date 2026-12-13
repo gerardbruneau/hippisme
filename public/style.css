@@ -1,16 +1,36 @@
+/* Thème clair par défaut, contraste élevé, texte large.
+   Le mode sombre s'active avec la classe .sombre sur <body>. */
+
 :root {
+  --fond: #ffffff;
+  --fond-2: #f2f5f8;
+  --carte: #ffffff;
+  --carte-entete: #eaf1f6;
+  --bord: #b9c8d6;
+  --bord-fort: #7c93a8;
+  --texte: #0d1b26;
+  --texte-2: #3f5567;
+  --accent: #0a6b60;
+  --accent-clair: #e2f4f1;
+  --rouge: #b3261e;
+  --vert: #16643a;
+  --or: #8a5a00;
+}
+
+body.sombre {
   --fond: #0a1420;
   --fond-2: #0f1e2e;
   --carte: #122436;
-  --carte-2: #16304a;
-  --bord: #1d3b55;
-  --texte: #e8f1f8;
-  --texte-2: #93aec4;
-  --turquoise: #2fd3c4;
-  --turquoise-2: #1aa79c;
+  --carte-entete: #16304a;
+  --bord: #2c4d6b;
+  --bord-fort: #4d7799;
+  --texte: #f2f7fb;
+  --texte-2: #b7cbdc;
+  --accent: #46e0cf;
+  --accent-clair: #123a3c;
+  --rouge: #ff8f85;
+  --vert: #7ee2a8;
   --or: #f2c14e;
-  --rouge: #ef6a6a;
-  --vert: #57d68a;
 }
 
 * {
@@ -19,18 +39,18 @@
 
 body {
   margin: 0;
-  padding: 0 0 40px;
-  background: radial-gradient(1200px 600px at 20% -10%, #123049 0%, var(--fond) 60%) no-repeat, var(--fond);
+  padding: 0 0 44px;
+  background: var(--fond);
   color: var(--texte);
   font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 15px;
-  line-height: 1.45;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 h1,
 h2 {
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .entete {
@@ -39,25 +59,35 @@ h2 {
   gap: 20px;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 22px 28px 14px;
-  border-bottom: 1px solid var(--bord);
+  padding: 22px 28px 16px;
+  border-bottom: 3px solid var(--accent);
+  background: var(--carte);
 }
 
 .titre h1 {
-  font-size: 26px;
-  letter-spacing: 0.4px;
-  color: var(--turquoise);
+  font-size: 28px;
+  letter-spacing: 0.3px;
+  color: var(--accent);
 }
 
 .sous-titre {
-  margin: 4px 0 0;
+  margin: 5px 0 0;
   color: var(--texte-2);
-  font-size: 13px;
+  font-size: 14px;
+}
+
+.jour {
+  margin: 5px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texte);
+  text-transform: capitalize;
 }
 
 .horloges {
   display: flex;
-  gap: 22px;
+  gap: 24px;
+  align-items: flex-end;
 }
 
 .horloges > div {
@@ -67,14 +97,15 @@ h2 {
 }
 
 .etiquette {
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.9px;
   color: var(--texte-2);
+  font-weight: 600;
 }
 
 .horloges strong {
-  font-size: 18px;
+  font-size: 19px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -82,9 +113,11 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  padding: 14px 28px;
+  padding: 16px 28px;
+  background: var(--fond-2);
+  border-bottom: 1px solid var(--bord);
 }
 
 .compteurs {
@@ -94,53 +127,59 @@ h2 {
 }
 
 .pastille {
-  background: var(--fond-2);
+  background: var(--carte);
   border: 1px solid var(--bord);
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 13px;
+  border-radius: 8px;
+  padding: 6px 13px;
+  font-size: 14px;
   color: var(--texte-2);
 }
 
 .pastille strong {
   color: var(--texte);
   font-variant-numeric: tabular-nums;
+  font-size: 15px;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-end;
 }
 
 .champ {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 11px;
+  gap: 5px;
+  font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.7px;
+  letter-spacing: 0.8px;
   color: var(--texte-2);
+  font-weight: 600;
 }
 
 select,
 button {
   background: var(--carte);
   color: var(--texte);
-  border: 1px solid var(--bord);
+  border: 1px solid var(--bord-fort);
   border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 14px;
+  padding: 9px 13px;
+  font-size: 15px;
   font-family: inherit;
 }
 
 button {
   cursor: pointer;
-  background: var(--turquoise-2);
-  border-color: var(--turquoise-2);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+body.sombre button {
   color: #04141a;
-  font-weight: 600;
 }
 
 button:hover {
@@ -148,51 +187,64 @@ button:hover {
 }
 
 button:disabled {
-  opacity: 0.6;
+  opacity: 0.65;
   cursor: default;
 }
 
+button.secondaire {
+  background: var(--carte);
+  color: var(--texte);
+  border: 2px solid var(--bord-fort);
+}
+
+body.sombre button.secondaire {
+  background: var(--carte);
+  color: var(--texte);
+  border-color: var(--bord-fort);
+}
+
 .messages {
-  padding: 0 28px;
+  padding: 10px 28px 0;
 }
 
 .message {
   margin: 6px 0;
-  padding: 9px 12px;
+  padding: 11px 14px;
   border-radius: 8px;
-  font-size: 13px;
-  background: #2a1b1b;
-  border: 1px solid #5b2b2b;
-  color: #f4c7c7;
+  font-size: 14px;
+  background: #fdeceb;
+  border: 1px solid #d9514a;
+  color: #7a1410;
 }
 
 .message.avertissement {
-  background: #2a2418;
-  border-color: #5b4a2b;
-  color: #f0dcae;
+  background: #fff6e0;
+  border-color: #b8860b;
+  color: #5c4200;
 }
 
-.jour {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: var(--turquoise);
-  text-transform: capitalize;
+body.sombre .message {
+  background: #3a1a18;
+  border-color: #8c3b34;
+  color: #ffd7d3;
 }
 
-.tableau {
-  overflow-x: auto;
+body.sombre .message.avertissement {
+  background: #33290f;
+  border-color: #7d6420;
+  color: #ffe9b3;
 }
 
 .courses {
   display: grid;
-  gap: 18px;
-  padding: 18px 28px 0;
+  gap: 20px;
+  padding: 20px 28px 0;
 }
 
 .carte {
-  background: linear-gradient(180deg, var(--carte) 0%, var(--fond-2) 100%);
+  background: var(--carte);
   border: 1px solid var(--bord);
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
 }
 
@@ -202,9 +254,9 @@ button:disabled {
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
-  background: var(--carte-2);
-  border-bottom: 1px solid var(--bord);
+  padding: 16px 18px;
+  background: var(--carte-entete);
+  border-bottom: 2px solid var(--bord);
 }
 
 .carte-titre {
@@ -216,17 +268,19 @@ button:disabled {
 
 .carte-titre h3 {
   margin: 0;
-  font-size: 17px;
+  font-size: 19px;
+  font-weight: 700;
 }
 
 .numero-course {
-  color: var(--turquoise);
-  font-weight: 700;
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 17px;
 }
 
 .details-course {
   color: var(--texte-2);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .badges {
@@ -237,70 +291,83 @@ button:disabled {
 }
 
 .badge {
-  border-radius: 999px;
-  padding: 4px 11px;
-  font-size: 12px;
-  font-weight: 600;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
   border: 1px solid transparent;
 }
 
 .badge.seuil {
-  background: rgba(47, 211, 196, 0.14);
-  border-color: rgba(47, 211, 196, 0.45);
-  color: var(--turquoise);
+  background: var(--accent-clair);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .badge.a_venir {
-  background: rgba(147, 174, 196, 0.12);
-  border-color: var(--bord);
-  color: var(--texte-2);
+  background: var(--carte);
+  border-color: var(--bord-fort);
+  color: var(--texte);
 }
 
 .badge.imminent {
-  background: rgba(242, 193, 78, 0.16);
-  border-color: rgba(242, 193, 78, 0.5);
+  background: #fff2cf;
+  border-color: var(--or);
   color: var(--or);
 }
 
 .badge.partie {
-  background: rgba(239, 106, 106, 0.14);
-  border-color: rgba(239, 106, 106, 0.45);
+  background: var(--carte);
+  border-color: var(--rouge);
   color: var(--rouge);
 }
 
-.badge.cotes_non_ouvertes {
-  background: rgba(242, 193, 78, 0.1);
-  border-color: rgba(242, 193, 78, 0.35);
+.badge.cotes_non_ouvertes,
+.badge.zeturf_indisponible {
+  background: #fff6e0;
+  border-color: var(--or);
   color: var(--or);
+}
+
+body.sombre .badge.imminent,
+body.sombre .badge.cotes_non_ouvertes,
+body.sombre .badge.zeturf_indisponible {
+  background: #33290f;
 }
 
 .compte-a-rebours {
   font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  color: var(--texte-2);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texte);
+}
+
+.tableau {
+  overflow-x: auto;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15.5px;
 }
 
 thead th {
   text-align: left;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.7px;
   color: var(--texte-2);
-  font-weight: 600;
-  padding: 9px 10px;
-  border-bottom: 1px solid var(--bord);
+  font-weight: 700;
+  padding: 11px 12px;
+  border-bottom: 2px solid var(--bord);
+  background: var(--carte);
   white-space: nowrap;
 }
 
 tbody td {
-  padding: 7px 10px;
-  border-bottom: 1px solid rgba(29, 59, 85, 0.5);
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--bord);
   vertical-align: middle;
 }
 
@@ -309,62 +376,65 @@ tbody tr:last-child td {
 }
 
 tbody tr.retenu {
-  background: rgba(47, 211, 196, 0.1);
-  box-shadow: inset 3px 0 0 var(--turquoise);
+  background: var(--accent-clair);
+  box-shadow: inset 5px 0 0 var(--accent);
 }
 
-tbody tr.dans-les-8:not(.retenu) {
-  background: rgba(147, 174, 196, 0.05);
+tbody tr.retenu .num,
+tbody tr.retenu .cheval {
+  font-weight: 800;
 }
 
 .num {
   font-weight: 700;
   color: var(--texte-2);
   font-variant-numeric: tabular-nums;
-  width: 34px;
+  width: 42px;
 }
 
 tr.retenu .num {
-  color: var(--turquoise);
+  color: var(--accent);
 }
 
 .cheval {
-  font-weight: 600;
+  font-weight: 700;
+  font-size: 16px;
 }
 
 .musique {
   color: var(--texte-2);
-  font-size: 12px;
+  font-size: 13px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .cote {
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .cote.zeturf {
-  color: var(--turquoise);
-  font-size: 15px;
+  color: var(--accent);
+  font-size: 17px;
 }
 
 .cote.pmu {
-  color: var(--texte-2);
+  color: var(--texte);
 }
 
 .cote.absente {
-  color: #5d7385;
-  font-weight: 400;
+  color: var(--texte-2);
+  font-weight: 500;
 }
 
 .evolution {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .flèche {
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--texte-2);
 }
@@ -378,23 +448,31 @@ tr.retenu .num {
 }
 
 .sparkline {
-  width: 74px;
-  height: 22px;
+  width: 84px;
+  height: 26px;
+}
+
+.sparkline .trait.baisse {
+  stroke: var(--vert);
+}
+
+.sparkline .trait.hausse {
+  stroke: var(--rouge);
 }
 
 .non-partant td {
-  opacity: 0.45;
+  opacity: 0.55;
 }
 
 .pied-course {
   display: flex;
   flex-wrap: wrap;
-  gap: 18px;
+  gap: 8px 22px;
   justify-content: space-between;
-  padding: 11px 16px;
-  border-top: 1px solid var(--bord);
-  background: rgba(10, 20, 32, 0.5);
-  font-size: 13px;
+  padding: 13px 18px;
+  border-top: 2px solid var(--bord);
+  background: var(--fond-2);
+  font-size: 14px;
   color: var(--texte-2);
 }
 
@@ -404,46 +482,59 @@ tr.retenu .num {
 }
 
 .pied-course a {
-  color: var(--turquoise);
-  text-decoration: none;
-}
-
-.pied-course a:hover {
+  color: var(--accent);
+  font-weight: 700;
   text-decoration: underline;
 }
 
 .vide {
   padding: 40px 28px;
   color: var(--texte-2);
+  font-size: 16px;
 }
 
 .pied {
   display: grid;
-  gap: 22px;
+  gap: 26px;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  padding: 34px 28px 0;
+  padding: 36px 28px 0;
   color: var(--texte-2);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .pied h2 {
-  font-size: 13px;
+  font-size: 14px;
   text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: var(--turquoise);
-  margin-bottom: 8px;
+  letter-spacing: 0.9px;
+  color: var(--accent);
+  margin-bottom: 10px;
 }
 
 .pied ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 20px;
 }
 
 .pied li {
-  margin-bottom: 5px;
+  margin-bottom: 7px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 560px) {
+  thead th.col-pmu,
+  tbody td.col-pmu {
+    display: none;
+  }
+  thead th,
+  tbody td {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+  .cheval {
+    font-size: 15.5px;
+  }
+}
+
+@media (max-width: 900px) {
   .entete,
   .bandeau,
   .courses,
@@ -456,7 +547,13 @@ tr.retenu .num {
     grid-template-columns: 1fr;
   }
   .horloges {
-    gap: 14px;
+    gap: 16px;
+  }
+  .titre h1 {
+    font-size: 24px;
+  }
+  .carte-titre h3 {
+    font-size: 18px;
   }
   thead th.col-option,
   tbody td.col-option,

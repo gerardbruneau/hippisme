@@ -19,6 +19,15 @@ croissante (cote Zeturf simple gagnant), met en évidence les chevaux retenus, e
 
 ## 2. Démarrage
 
+### Depuis le NAS (l'usage normal)
+
+Adresse : **http://100.118.201.101:38501**, à ouvrir depuis un appareil connecté au Tailscale.
+
+L'installation sur le NAS est décrite dans `INSTALLATION_NAS.md` : deux fichiers à déposer, un projet à créer
+dans Container Manager, et le conteneur redémarre tout seul. Rien à lancer à la main.
+
+### Sur un ordinateur, pour essayer
+
 Il faut Node.js 18 ou plus (https://nodejs.org). Aucune autre installation.
 
 1. Ouvrir un terminal dans le dossier `hippisme`.
@@ -27,12 +36,14 @@ Il faut Node.js 18 ou plus (https://nodejs.org). Aucune autre installation.
 
 Pour arrêter : Ctrl+C dans le terminal.
 
-Le serveur relève les cotes toutes les 45 secondes, la page se rafraîchit toutes les 30 secondes. Le bouton
-« Rafraîchir maintenant » force un relevé immédiat.
+Dans les deux cas, le serveur relève les cotes toutes les 45 secondes et la page se rafraîchit toutes les 30
+secondes. Le bouton « Rafraîchir maintenant » force un relevé immédiat.
 
 ## 3. L'écran
 
 - En haut : l'heure de Paris, l'heure de Mexico et l'heure du dernier relevé.
+- Le bouton **Thème sombre** / **Thème clair**, à droite des filtres, change l'affichage. Le thème clair est
+  celui par défaut, le choix est mémorisé sur l'appareil.
 - Les compteurs : nombre de courses du jour, nombre de courses éligibles, nombre de courses dont les cotes
   sont ouvertes, nombre de courses affichées.
 - Le choix du jour : aujourd'hui par défaut, ou les jours suivants publiés par le PMU. Les jours suivants
@@ -79,6 +90,9 @@ gris. Un cheval non partant apparaît estompé.
 - Une cote basse n'est pas une prédiction. L'application applique votre règle, elle ne garantit aucun gain.
 
 ## 6. Réglages
+
+Les deux thèmes sont aussi lisibles l'un que l'autre : fond clair avec texte presque noir, ou fond sombre avec
+texte presque blanc, et des couleurs franches pour les cotes et les évolutions.
 
 Dans le dossier, `server.js` accepte trois variables d'environnement :
 

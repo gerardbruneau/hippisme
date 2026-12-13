@@ -81,7 +81,7 @@ function sparkline(serie) {
     .join(' ');
   const baisse = valeurs[valeurs.length - 1] <= valeurs[0];
   return `<svg class="sparkline" viewBox="0 0 ${largeur} ${hauteur}" aria-hidden="true">
-    <polyline points="${points}" fill="none" stroke="${baisse ? '#57d68a' : '#ef6a6a'}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+    <polyline class="trait ${baisse ? 'baisse' : 'hausse'}" points="${points}" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
   </svg>`;
 }
 
@@ -132,7 +132,7 @@ function ligneRunner(runner, series) {
     </td>
     <td class="cote zeturf ${coteZ ? '' : 'absente'}">${coteZ || 'non ouverte'}</td>
     <td class="col-large"><div class="evolution">${evolution(runner, series && series.zeturf)}</div></td>
-    <td class="cote pmu ${coteP ? '' : 'absente'}">${coteP || '—'}</td>
+    <td class="cote pmu col-pmu ${coteP ? '' : 'absente'}">${coteP || '—'}</td>
     <td class="cote col-option ${zc ? '' : 'absente'}">${zc || '—'}</td>
     <td class="cote col-option ${zs ? '' : 'absente'}">${zs || '—'}</td>
     <td class="cote col-option ${place === '—' ? 'absente' : ''}">${place}</td>
@@ -182,7 +182,7 @@ function carteCourse(course) {
           <th>Cheval</th>
           <th>Cote Zeturf SG</th>
           <th class="col-large">Évolution</th>
-          <th>PMU SG</th>
+          <th class="col-pmu">PMU SG</th>
           <th class="col-option">ZEcouillon</th>
           <th class="col-option">ZEshow</th>
           <th class="col-option">Placé</th>
@@ -288,6 +288,20 @@ function horloges() {
   el.horlogeParis.textContent = fmt(TZ_PARIS);
   el.horlogeMexico.textContent = fmt(TZ_MEXICO);
 }
+
+// Theme : clair par defaut, sombre si l'utilisateur l'a choisi
+const CLE_THEME = 'hippisme-theme';
+function appliquerTheme(sombre) {
+  document.body.classList.toggle('sombre', sombre);
+  document.getElementById('bouton-theme').textContent = sombre ? 'Thème clair' : 'Thème sombre';
+}
+const themeDemande = new URLSearchParams(location.search).get('theme');
+appliquerTheme(themeDemande ? themeDemande === 'sombre' : localStorage.getItem(CLE_THEME) === 'sombre');
+document.getElementById('bouton-theme').addEventListener('click', () => {
+  const sombre = !document.body.classList.contains('sombre');
+  localStorage.setItem(CLE_THEME, sombre ? 'sombre' : 'clair');
+  appliquerTheme(sombre);
+});
 
 el.bouton.addEventListener('click', () => charger(true));
 el.filtreEtat.addEventListener('change', rendre);
