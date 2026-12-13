@@ -1,0 +1,370 @@
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const pmu = require('./lib/pmu');
+const zeturf = require('./lib/zeturf');
+const { rapprocherCourse, construireSelection } = require('./lib/selection');
+
+const PORT = Number(process.env.PORT || 8099);
+const REFRESH_MS = Number(process.env.REFRESH_MS || 45000);
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const DATA_DIR = path.join(__dirname, 'data');
+const CONCURRENCE = Number(process.env.CONCURRENCE || 4);
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+let etat = {
+  ok: false,
+  date: null,
+  genere: null,
+  dureeMs: null,
+  courses: [],
+  resume: {},
+  erreurs: [],
+  avertissements: [],
+};
+let historique = {}; // cle -> [{t, v}]
+let historiqueDate = null;
+let enCours = null;
+let dernierRefresh = 0;
+let dateVoulue = null;
+
+function dateParis(d = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(d);
+}
+
+function cheminHistorique(date) {
+  return path.join(DATA_DIR, `historique-${date}.json`);
+}
+
+function chargerHistorique(date) {
+  if (historiqueDate === date) return;
+  historiqueDate = date;
+  historique = {};
+  try {
+    const brut = fs.readFileSync(cheminHistorique(date), 'utf8');
+    historique = JSON.parse(brut) || {};
+  } catch {
+    historique = {};
+  }
+}
+
+function sauverHistorique() {
+  if (!historiqueDate) return;
+  try {
+    fs.writeFileSync(cheminHistorique(historiqueDate), JSON.stringify(historique));
+  } catch (e) {
+    console.error('historique non sauve:', e.message);
+  }
+}
+
+function ajouterHistorique(cle, valeur) {
+  if (typeof valeur !== 'number' || !Number.isFinite(valeur)) return;
+  const serie = historique[cle] || (historique[cle] = []);
+  const t = Date.now();
+  const dernier = serie[serie.length - 1];
+  if (dernier && Math.abs(dernier.v - valeur) < 0.001 && t - dernier.t < 60000) return;
+  serie.push({ t, v: valeur });
+  if (serie.length > 300) serie.splice(0, serie.length - 300);
+}
+
+async function enSeries(items, limite, worker) {
+  const resultats = new Array(items.length);
+  let index = 0;
+  const runners = Array.from({ length: Math.min(limite, items.length) }, async () => {
+    while (index < items.length) {
+      const i = index++;
+      resultats[i] = await worker(items[i], i);
+    }
+  });
+  await Promise.all(runners);
+  return resultats;
+}
+
+async function construireEtat(date) {
+  const debut = Date.now();
+  const erreurs = [];
+  const avertissements = [];
+
+  const prog = await pmu.programme(date);
+  if (!prog) throw new Error('programme PMU indisponible');
+
+  let zet = null;
+  if (date === dateParis()) {
+    try {
+      zet = await zeturf.programmeDuJour(date);
+    } catch (e) {
+      avertissements.push(`programme Zeturf indisponible : ${e.message}`);
+    }
+  } else {
+    avertissements.push('cotes Zeturf disponibles pour la journee en cours uniquement');
+  }
+
+  const eligibles = prog.courses.filter(
+    (c) => c.pays === 'FRA' && c.partantsDeclares >= 10
+  );
+  const coursesZeturf = zet ? zet.courses : [];
+
+  const traitees = await enSeries(eligibles, CONCURRENCE, async (c) => {
+    const appariement = rapprocherCourse(c, coursesZeturf);
+    const z = appariement.z;
+
+    let partants = [];
+    try {
+      partants = await pmu.participants(date, c.reunion, c.course);
+    } catch (e) {
+      erreurs.push(`partants PMU R${c.reunion}C${c.course} : ${e.message}`);
+    }
+
+    let cotesPmu = { cotes: {} };
+    try {
+      cotesPmu = await pmu.rapportsSimpleGagnant(date, c.reunion, c.course);
+    } catch (e) {
+      erreurs.push(`cotes PMU R${c.reunion}C${c.course} : ${e.message}`);
+    }
+
+    let cotesZ = { ok: false, cotes: {} };
+    if (z) {
+      try {
+        cotesZ = await zeturf.cotesCourse(z.url);
+      } catch (e) {
+        erreurs.push(`cotes Zeturf R${c.reunion}C${c.course} : ${e.message}`);
+      }
+    }
+
+    const parNum = new Map();
+    for (const p of partants) {
+      parNum.set(p.num, {
+        num: p.num,
+        nom: p.nom,
+        statut: p.statut,
+        jockey: p.jockey,
+        entraineur: p.entraineur,
+        musique: p.musique,
+        coteZeturf: null,
+        zc: null,
+        zs: null,
+        spMin: null,
+        spMax: null,
+        progression: null,
+        cotePmu: null,
+        tendancePmu: null,
+      });
+    }
+    if (cotesZ.ok) {
+      for (const [numStr, cz] of Object.entries(cotesZ.cotes)) {
+        const num = Number(numStr);
+        const runner = parNum.get(num) || {
+          num,
+          nom: `N°${num}`,
+          statut: 'PARTANT',
+          jockey: '',
+          entraineur: '',
+          musique: '',
+        };
+        runner.coteZeturf = cz.sg;
+        runner.zc = cz.zc;
+        runner.zs = cz.zs;
+        runner.spMin = cz.spMin;
+        runner.spMax = cz.spMax;
+        runner.progression = cz.progression;
+        parNum.set(num, runner);
+      }
+    }
+    for (const [numStr, cp] of Object.entries(cotesPmu.cotes || {})) {
+      const num = Number(numStr);
+      const runner = parNum.get(num);
+      if (!runner) continue;
+      runner.cotePmu = cp.sg;
+      runner.tendancePmu = cp.tendance;
+    }
+
+    const runners = [...parNum.values()].sort((a, b) => a.num - b.num);
+    const selection = construireSelection(c.partantsDeclares, runners);
+
+    const cleBase = `${date}|R${c.reunion}C${c.course}`;
+    for (const r of selection.runners) {
+      if (typeof r.coteZeturf === 'number') {
+        ajouterHistorique(`${cleBase}|${r.num}|zeturf`, r.coteZeturf);
+      }
+      if (typeof r.cotePmu === 'number') {
+        ajouterHistorique(`${cleBase}|${r.num}|pmu`, r.cotePmu);
+      }
+    }
+    const series = {};
+    for (const r of selection.runners) {
+      series[r.num] = {
+        zeturf: (historique[`${cleBase}|${r.num}|zeturf`] || []).slice(-60),
+        pmu: (historique[`${cleBase}|${r.num}|pmu`] || []).slice(-60),
+      };
+    }
+
+    const maintenant = Date.now();
+    const aDesCotesPmu = Object.keys(cotesPmu.cotes || {}).length > 0;
+    const cotesDisponibles = selection.cotesOuvertes || aDesCotesPmu;
+    let etatCourse = 'a_venir';
+    let raisonSansCotes = null;
+    if (!cotesDisponibles) {
+      etatCourse = 'cotes_non_ouvertes';
+      raisonSansCotes = 'les cotes ne sont pas encore ouvertes';
+    } else if (!z) {
+      etatCourse = 'zeturf_indisponible';
+      raisonSansCotes = 'course non rapprochee chez Zeturf';
+    } else if (!cotesZ.ok) {
+      etatCourse = 'zeturf_indisponible';
+      raisonSansCotes = cotesZ.raison || 'cotes Zeturf illisibles';
+    } else if (!selection.cotesOuvertes) {
+      etatCourse = 'zeturf_indisponible';
+      raisonSansCotes = 'cotes Zeturf pas encore publiees';
+    }
+    if (c.heureDepart && maintenant >= c.heureDepart) etatCourse = 'partie';
+    else if (etatCourse === 'a_venir' && c.heureDepart && c.heureDepart - maintenant < 10 * 60 * 1000) {
+      etatCourse = 'imminent';
+    }
+
+    return {
+      ...c,
+      heureDepartZeturf: z ? z.departMs : null,
+      zeturf: z
+        ? {
+            url: z.url,
+            reunion: z.reunion,
+            course: z.course,
+            slug: z.slug,
+            methodeRapprochement: appariement.methode,
+            confiance: appariement.score,
+            referenceDateTime: cotesZ.referenceDateTime || null,
+            colonnes: cotesZ.colonnes || null,
+          }
+        : null,
+      raisonSansCotes,
+      etatCourse,
+      seuil: selection.seuil,
+      huit: selection.huit,
+      retenus: selection.retenus,
+      cotesOuvertes: cotesDisponibles,
+      nbCotes: selection.nbCotes,
+      runners: selection.runners,
+      series,
+    };
+  });
+
+  const courses = traitees.filter(Boolean).sort((a, b) => (a.heureDepart || 0) - (b.heureDepart || 0));
+  const avecCotes = courses.filter((c) => c.cotesOuvertes).length;
+  const retenues = courses.filter((c) => c.cotesOuvertes && c.etatCourse !== 'partie').length;
+  const sansRapprochement = courses.filter((c) => !c.zeturf).length;
+
+  return {
+    ok: true,
+    date,
+    genere: new Date().toISOString(),
+    dureeMs: Date.now() - debut,
+    courses,
+    resume: {
+      coursesDuJour: prog.courses.length,
+      coursesEligibles: eligibles.length,
+      coursesAvecCotes: avecCotes,
+      coursesARetour: retenues,
+      coursesSansRapprochement: sansRapprochement,
+      datesDisponibles: prog.datesDisponibles,
+      zeturfCoursesListees: coursesZeturf.length,
+    },
+    erreurs,
+    avertissements,
+  };
+}
+
+async function rafraichir(force = false) {
+  if (enCours) return enCours;
+  if (!force && Date.now() - dernierRefresh < 15000) return etat;
+  enCours = (async () => {
+    const date = dateVoulue || dateParis();
+    chargerHistorique(date);
+    try {
+      const nouveau = await construireEtat(date);
+      etat = nouveau;
+      dernierRefresh = Date.now();
+      sauverHistorique();
+    } catch (e) {
+      etat = {
+        ...etat,
+        ok: false,
+        genere: new Date().toISOString(),
+        erreurs: [...(etat.erreurs || []).slice(-4), `${new Date().toISOString()} : ${e.message}`],
+      };
+      dernierRefresh = Date.now();
+    } finally {
+      enCours = null;
+    }
+    return etat;
+  })();
+  return enCours;
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+};
+
+function servirStatique(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  let chemin = decodeURIComponent(url.pathname);
+  if (chemin === '/') chemin = '/index.html';
+  const fichier = path.join(PUBLIC_DIR, path.normalize(chemin).replace(/^(\.\.[/\\])+/, ''));
+  if (!fichier.startsWith(PUBLIC_DIR)) {
+    res.writeHead(403).end('interdit');
+    return;
+  }
+  fs.readFile(fichier, (err, data) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('introuvable');
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': MIME[path.extname(fichier)] || 'application/octet-stream',
+      'Cache-Control': 'no-cache',
+    });
+    res.end(data);
+  });
+}
+
+const serveur = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  try {
+    if (url.pathname === '/api/state') {
+      const demandee = url.searchParams.get('date');
+      if (demandee && /^\d{4}-\d{2}-\d{2}$/.test(demandee) && demandee !== dateVoulue) {
+        dateVoulue = demandee;
+        dernierRefresh = 0;
+        await rafraichir(true);
+      }
+      if (url.searchParams.get('refresh') === '1') await rafraichir(true);
+      const corps = JSON.stringify({ ...etat, ageMs: Date.now() - dernierRefresh });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(corps);
+      return;
+    }
+    if (url.pathname === '/api/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: etat.ok, genere: etat.genere, ageMs: Date.now() - dernierRefresh }));
+      return;
+    }
+    servirStatique(req, res);
+  } catch (e) {
+    res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, erreur: e.message }));
+  }
+});
+
+serveur.listen(PORT, () => {
+  console.log(`Hippisme en ecoute sur http://localhost:${PORT}`);
+  rafraichir(true);
+  setInterval(() => rafraichir(false).catch(() => {}), REFRESH_MS);
+});

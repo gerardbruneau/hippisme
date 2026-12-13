@@ -1,0 +1,311 @@
+'use strict';
+
+const TZ_PARIS = 'Europe/Paris';
+const TZ_MEXICO = 'America/Mexico_City';
+
+let etatCourant = null;
+let chargement = false;
+let dateAffichee = '';
+
+const el = {
+  compteurs: document.getElementById('compteurs'),
+  courses: document.getElementById('courses'),
+  messages: document.getElementById('messages'),
+  filtreEtat: document.getElementById('filtre-etat'),
+  filtreHippodrome: document.getElementById('filtre-hippodrome'),
+  filtreDate: document.getElementById('filtre-date'),
+  bouton: document.getElementById('bouton-refresh'),
+  horlogeParis: document.getElementById('horloge-paris'),
+  horlogeMexico: document.getElementById('horloge-mexico'),
+  dernierReleve: document.getElementById('dernier-releve'),
+};
+
+function echappe(valeur) {
+  return String(valeur == null ? '' : valeur).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[c]);
+}
+
+function heure(ms, tz) {
+  if (!ms) return '—';
+  return new Intl.DateTimeFormat('fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: tz,
+  }).format(new Date(ms));
+}
+
+function heureLongue(iso) {
+  if (!iso) return '—';
+  return new Intl.DateTimeFormat('fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZone: TZ_MEXICO,
+  }).format(new Date(iso));
+}
+
+function compteARebours(ms) {
+  if (!ms) return '';
+  const diff = ms - Date.now();
+  if (diff <= 0) return 'partie';
+  const min = Math.floor(diff / 60000);
+  if (min < 60) return `dans ${min} min`;
+  const h = Math.floor(min / 60);
+  return `dans ${h} h ${String(min % 60).padStart(2, '0')}`;
+}
+
+function formateCote(v) {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+  return v >= 10 ? v.toFixed(1) : v.toFixed(2).replace(/0$/, '');
+}
+
+function sparkline(serie) {
+  if (!serie || serie.length < 2) return '';
+  const valeurs = serie.map((p) => p.v);
+  const min = Math.min(...valeurs);
+  const max = Math.max(...valeurs);
+  const largeur = 74;
+  const hauteur = 22;
+  const etendue = max - min || 1;
+  const points = valeurs
+    .map((v, i) => {
+      const x = (i / (valeurs.length - 1)) * (largeur - 2) + 1;
+      const y = hauteur - 2 - ((v - min) / etendue) * (hauteur - 4);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+  const baisse = valeurs[valeurs.length - 1] <= valeurs[0];
+  return `<svg class="sparkline" viewBox="0 0 ${largeur} ${hauteur}" aria-hidden="true">
+    <polyline points="${points}" fill="none" stroke="${baisse ? '#57d68a' : '#ef6a6a'}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+  </svg>`;
+}
+
+function evolution(runner, serie) {
+  const points = serie || [];
+  if (points.length < 2) return '<span class="flèche">—</span>';
+  const premier = points[0].v;
+  const dernier = points[points.length - 1].v;
+  const delta = dernier - premier;
+  if (Math.abs(delta) < 0.05) return `${sparkline(points)}<span class="flèche">stable</span>`;
+  const classe = delta > 0 ? 'hausse' : 'baisse';
+  const signe = delta > 0 ? '+' : '−';
+  return `${sparkline(points)}<span class="flèche ${classe}">${signe}${Math.abs(delta).toFixed(1)}</span>`;
+}
+
+const LIBELLES_ETAT = {
+  a_venir: 'Cotes ouvertes',
+  imminent: 'Départ imminent',
+  partie: 'Course partie',
+  cotes_non_ouvertes: 'Cotes pas encore ouvertes',
+};
+
+function ligneRunner(runner, series) {
+  const classes = [];
+  if (runner.retenu) classes.push('retenu');
+  else if (runner.dansLes8) classes.push('dans-les-8');
+  if (runner.statut !== 'PARTANT') classes.push('non-partant');
+
+  const coteZ = formateCote(runner.coteZeturf);
+  const coteP = formateCote(runner.cotePmu);
+  const zc = formateCote(runner.zc);
+  const zs = formateCote(runner.zs);
+  const place =
+    runner.spMin || runner.spMax
+      ? `${formateCote(runner.spMin) || '—'} – ${formateCote(runner.spMax) || '—'}`
+      : '—';
+
+  return `<tr class="${classes.join(' ')}">
+    <td class="num">${runner.rang || '·'}</td>
+    <td class="num">${runner.num}</td>
+    <td>
+      <div class="cheval">${echappe(runner.nom)}</div>
+      ${runner.musique ? `<div class="musique">${echappe(runner.musique)}</div>` : ''}
+    </td>
+    <td class="cote zeturf ${coteZ ? '' : 'absente'}">${coteZ || 'non ouverte'}</td>
+    <td class="col-large"><div class="evolution">${evolution(runner, series && series.zeturf)}</div></td>
+    <td class="cote pmu ${coteP ? '' : 'absente'}">${coteP || '—'}</td>
+    <td class="cote col-option ${zc ? '' : 'absente'}">${zc || '—'}</td>
+    <td class="cote col-option ${zs ? '' : 'absente'}">${zs || '—'}</td>
+    <td class="cote col-option ${place === '—' ? 'absente' : ''}">${place}</td>
+  </tr>`;
+}
+
+function carteCourse(course) {
+  const lignes = course.runners
+    .map((r) => ligneRunner(r, course.series ? course.series[r.num] : null))
+    .join('');
+
+  const retenus = course.retenus.length ? course.retenus.join(' · ') : 'aucun (cotes pas encore ouvertes)';
+  const huit = course.huit.length ? course.huit.join(' · ') : '—';
+  const lien = course.zeturf
+    ? `<a href="${echappe(course.zeturf.url)}" target="_blank" rel="noreferrer">Voir la course sur Zeturf</a>`
+    : '<span>Course Zeturf non rapprochée</span>';
+  const fraicheur = course.zeturf && course.zeturf.referenceDateTime
+    ? `Cotes Zeturf de ${heure(Date.parse(course.zeturf.referenceDateTime), TZ_PARIS)}`
+    : '';
+  const nbCotes = course.nbCotes
+    ? `${course.nbCotes} chevaux cotés sur ${course.partantsDeclares}`
+    : (course.raisonSansCotes || 'aucune cote');
+
+  return `<article class="carte" data-etat="${course.etatCourse}" data-hippodrome="${echappe(course.hippodrome)}">
+    <div class="carte-entete">
+      <div class="carte-titre">
+        <span class="numero-course">R${course.reunion}C${course.course}</span>
+        <h3>${echappe(course.hippodrome)} · ${echappe(course.libelle)}</h3>
+        <span class="details-course">
+          ${heure(course.heureDepart, TZ_PARIS)} Paris · ${heure(course.heureDepart, TZ_MEXICO)} Mexico ·
+          ${echappe(course.discipline)} ${course.distance ? course.distance + ' m' : ''} ·
+          ${course.partantsDeclares} partants déclarés
+        </span>
+      </div>
+      <div class="badges">
+        <span class="badge ${course.etatCourse}">${LIBELLES_ETAT[course.etatCourse] || course.etatCourse}</span>
+        <span class="badge seuil">${course.seuil.nb ? course.seuil.nb + ' chevaux' : 'on ne joue pas'}</span>
+        <span class="compte-a-rebours">${compteARebours(course.heureDepart)}</span>
+      </div>
+    </div>
+    <div class="tableau">
+    <table>
+      <thead>
+        <tr>
+          <th>Rang</th>
+          <th>N°</th>
+          <th>Cheval</th>
+          <th>Cote Zeturf SG</th>
+          <th class="col-large">Évolution</th>
+          <th>PMU SG</th>
+          <th class="col-option">ZEcouillon</th>
+          <th class="col-option">ZEshow</th>
+          <th class="col-option">Placé</th>
+        </tr>
+      </thead>
+      <tbody>${lignes}</tbody>
+    </table>
+    </div>
+    <div class="pied-course">
+      <span>Seuil appliqué : <strong>${echappe(course.seuil.libelle)}</strong></span>
+      ${
+        course.cotesOuvertes
+          ? `<span>Les 8 plus basses : <strong>${echappe(huit)}</strong></span>
+      <span>Retenus (${course.retenus.length}) : <strong>${echappe(retenus)}</strong></span>
+      <span>${echappe(nbCotes)}${fraicheur ? ' · ' + echappe(fraicheur) : ''}</span>`
+          : `<span>Aucune cote pour l'instant : la sélection se calculera dès l'ouverture des paris</span>`
+      }
+      ${lien}
+    </div>
+  </article>`;
+}
+
+function filtre(course) {
+  const choix = el.filtreEtat.value;
+  if (choix === 'a_venir' && (!course.cotesOuvertes || course.etatCourse === 'partie')) return false;
+  if (choix === 'cotes' && !course.cotesOuvertes) return false;
+  if (choix === 'parties' && course.etatCourse !== 'partie') return false;
+  const hippo = el.filtreHippodrome.value;
+  if (hippo && course.hippodrome !== hippo) return false;
+  return true;
+}
+
+function rendre() {
+  if (!etatCourant) return;
+  const etat = etatCourant;
+  const courses = (etat.courses || []).filter(filtre);
+
+  el.compteurs.innerHTML = [
+    `<span class="pastille">Courses du jour <strong>${etat.resume?.coursesDuJour ?? 0}</strong></span>`,
+    `<span class="pastille">Éligibles (France, 10+) <strong>${etat.resume?.coursesEligibles ?? 0}</strong></span>`,
+    `<span class="pastille">Cotes ouvertes <strong>${etat.resume?.coursesAvecCotes ?? 0}</strong></span>`,
+    `<span class="pastille">Affichées <strong>${courses.length}</strong></span>`,
+    `<span class="pastille">Relevé en <strong>${etat.dureeMs ? (etat.dureeMs / 1000).toFixed(1) + ' s' : '—'}</strong></span>`,
+  ].join('');
+
+  const dates = (etat.resume && etat.resume.datesDisponibles) || [];
+  const datesIso = dates.map((d) => `${d.slice(4)}-${d.slice(2, 4)}-${d.slice(0, 2)}`);
+  const jourCourant = etat.date || '';
+  el.filtreDate.innerHTML = datesIso
+    .map((d) => {
+      const libelle = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ_PARIS }).format(new Date(d + 'T12:00:00'));
+      return `<option value="${d}"${d === jourCourant ? ' selected' : ''}>${libelle}</option>`;
+    })
+    .join('');
+
+  const hippodromes = [...new Set((etat.courses || []).map((c) => c.hippodrome))].sort();
+  const valeurActuelle = el.filtreHippodrome.value || el.filtreHippodrome.dataset.demande || '';
+  if (el.filtreHippodrome.dataset.demande) delete el.filtreHippodrome.dataset.demande;
+  el.filtreHippodrome.innerHTML =
+    '<option value="">Tous</option>' +
+    hippodromes.map((h) => `<option value="${echappe(h)}"${h === valeurActuelle ? ' selected' : ''}>${echappe(h)}</option>`).join('');
+
+  const messages = [];
+  for (const a of etat.avertissements || []) messages.push(`<div class="message avertissement">${echappe(a)}</div>`);
+  for (const e of (etat.erreurs || []).slice(-4)) messages.push(`<div class="message">${echappe(e)}</div>`);
+  el.messages.innerHTML = messages.join('');
+
+  el.courses.innerHTML = courses.length
+    ? courses.map(carteCourse).join('')
+    : '<p class="vide">Aucune course ne correspond au filtre. Essayez « Toutes les courses éligibles », ou attendez l\'ouverture des cotes.</p>';
+
+  el.dernierReleve.textContent = heureLongue(etat.genere);
+  if (etat.date) {
+    const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ_PARIS }).format(new Date(etat.date + 'T12:00:00'));
+    document.getElementById('date-jour').textContent = jour;
+  }
+}
+
+async function charger(forcer = false) {
+  if (chargement) return;
+  chargement = true;
+  el.bouton.disabled = true;
+  try {
+    const params = new URLSearchParams();
+    if (forcer) params.set('refresh', '1');
+    if (dateAffichee) params.set('date', dateAffichee);
+    const requete = params.toString();
+    const reponse = await fetch(`/api/state${requete ? '?' + requete : ''}`, { cache: 'no-store' });
+    etatCourant = await reponse.json();
+    rendre();
+  } catch (e) {
+    el.messages.innerHTML = `<div class="message">Connexion au serveur impossible : ${echappe(e.message)}</div>`;
+  } finally {
+    chargement = false;
+    el.bouton.disabled = false;
+  }
+}
+
+function horloges() {
+  const maintenant = new Date();
+  const fmt = (tz) =>
+    new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: tz }).format(maintenant);
+  el.horlogeParis.textContent = fmt(TZ_PARIS);
+  el.horlogeMexico.textContent = fmt(TZ_MEXICO);
+}
+
+el.bouton.addEventListener('click', () => charger(true));
+el.filtreEtat.addEventListener('change', rendre);
+el.filtreDate.addEventListener('change', () => {
+  dateAffichee = el.filtreDate.value;
+  charger(true);
+});
+el.filtreHippodrome.addEventListener('change', rendre);
+
+// Filtre choisi dans l'adresse : /?filtre=toutes ou /?filtre=cotes&hippodrome=VINCENNES
+const parametres = new URLSearchParams(location.search);
+if (parametres.get('filtre')) el.filtreEtat.value = parametres.get('filtre');
+if (parametres.get('date')) dateAffichee = parametres.get('date');
+const hippoDemande = parametres.get('hippodrome');
+if (hippoDemande) el.filtreHippodrome.dataset.demande = hippoDemande;
+
+horloges();
+setInterval(horloges, 1000);
+setInterval(() => {
+  if (etatCourant) {
+    rendre();
+  }
+}, 5000);
+charger();
+setInterval(() => charger(false), 30000);

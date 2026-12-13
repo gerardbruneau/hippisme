@@ -1,0 +1,99 @@
+# Hippisme — mode d'emploi
+
+Application de sélection pour les paris hippiques sur Zeturf. Elle lit les vraies cotes du jour et applique
+votre règle automatiquement.
+
+## 1. Ce que fait l'application
+
+Pour chaque course française de 10 partants déclarés et plus, elle affiche tous les partants classés par cote
+croissante (cote Zeturf simple gagnant), met en évidence les chevaux retenus, et rappelle le seuil appliqué.
+
+- 10 à 14 partants : 6 chevaux.
+- 15 à 16 partants : 7 chevaux.
+- 17 partants et plus : 8 chevaux.
+- Dans chaque course, les 8 cotes les plus basses sont retenues, puis on joue les 6, 7 ou 8 plus basses parmi
+  ces huit.
+- La cote qui décide est celle de Zeturf. La cote du PMU est affichée à côté, pour comparaison seulement.
+- Le nombre de partants peut changer jusqu'au départ : la sélection est recalculée à chaque relevé, et le
+  seuil appliqué est écrit sur chaque course.
+
+## 2. Démarrage
+
+Il faut Node.js 18 ou plus (https://nodejs.org). Aucune autre installation.
+
+1. Ouvrir un terminal dans le dossier `hippisme`.
+2. Lancer `node server.js`.
+3. Ouvrir le navigateur sur http://localhost:8099.
+
+Pour arrêter : Ctrl+C dans le terminal.
+
+Le serveur relève les cotes toutes les 45 secondes, la page se rafraîchit toutes les 30 secondes. Le bouton
+« Rafraîchir maintenant » force un relevé immédiat.
+
+## 3. L'écran
+
+- En haut : l'heure de Paris, l'heure de Mexico et l'heure du dernier relevé.
+- Les compteurs : nombre de courses du jour, nombre de courses éligibles, nombre de courses dont les cotes
+  sont ouvertes, nombre de courses affichées.
+- Le choix du jour : aujourd'hui par défaut, ou les jours suivants publiés par le PMU. Les jours suivants
+  affichent le programme et les partants, sans cotes : elles n'ouvrent que le jour de la course.
+- Le filtre : « À venir et cotes ouvertes » par défaut, « Toutes les courses éligibles » pour revoir la
+  journée, ou un hippodrome précis.
+- Chaque course : hippodrome, numéro, nom du prix, heure de départ à Paris et à Mexico, discipline, distance,
+  nombre de partants déclarés, seuil appliqué, compte à rebours et état des cotes.
+
+Dans le tableau :
+
+| Colonne | Sens |
+| --- | --- |
+| Rang | Classement du cheval par cote croissante (1 = cote la plus basse) |
+| N° | Numéro du cheval |
+| Cheval | Nom et musique |
+| Cote Zeturf SG | La cote qui décide de la sélection |
+| Évolution | Mini-courbe et écart depuis le premier relevé de la journée |
+| PMU SG | Cote du PMU, pour comparaison |
+| ZEcouillon / ZEshow / Placé | Les autres cotes Zeturf, quand elles sont ouvertes |
+
+Les chevaux retenus ont un liseré turquoise et un fond plus clair. Les chevaux classés de 9 à la fin sont en
+gris. Un cheval non partant apparaît estompé.
+
+## 4. Les états possibles d'une course
+
+- **Cotes ouvertes** : les cotes sont disponibles, la sélection est calculée.
+- **Départ imminent** : moins de 10 minutes avant le départ.
+- **Course partie** : le départ est passé, les cotes affichées sont les dernières connues.
+- **Cotes pas encore ouvertes** : les cotes ne sont pas encore publiées (c'est le cas le matin, et pour les
+  jours à venir). Aucune sélection n'est proposée, pour ne rien inventer.
+- **Zeturf indisponible** : la course n'a pas pu être rapprochée de sa course Zeturf, ou la page n'a pas pu
+  être lue. Les cotes PMU restent affichées, la sélection Zeturf n'est pas proposée.
+
+## 5. Ce qu'il faut savoir avant de jouer
+
+- Les cotes bougent jusqu'au départ. Un relevé a 30 à 60 secondes de retard sur Zeturf : vérifiez la cote
+  affichée sur Zeturf avant de valider un pari.
+- Le matin, tant que les cotes ne sont pas ouvertes, l'application ne propose rien. C'est normal.
+- PMU et Zeturf ont des masses séparées : les cotes diffèrent souvent. Seule la cote Zeturf entre dans la
+  règle.
+- ZEshow (gagnant sur le 2e) et ZECouillon (gagnant sur le 4e) n'existent pas au PMU : ces cotes ne peuvent
+  venir que de Zeturf.
+- Une cote basse n'est pas une prédiction. L'application applique votre règle, elle ne garantit aucun gain.
+
+## 6. Réglages
+
+Dans le dossier, `server.js` accepte trois variables d'environnement :
+
+- `PORT` : le port (8099 par défaut).
+- `REFRESH_MS` : l'intervalle de relevé en millisecondes (45000 par défaut). Ne pas descendre sous 30000 :
+  les pages Zeturf sont mises en cache 30 secondes, et une cadence trop rapide ne sert à rien.
+- `CONCURRENCE` : le nombre de requêtes simultanées (4 par défaut).
+
+Exemple : `PORT=8100 REFRESH_MS=60000 node server.js`.
+
+## 7. En cas de problème
+
+- **Page blanche** : vérifier que le terminal affiche « Hippisme en ecoute sur http://localhost:8099 ».
+- **« Zeturf indisponible » sur toutes les courses** : la page Zeturf a peut-être changé de structure, ou le
+  réseau bloque l'accès. Les cotes PMU continuent de fonctionner.
+- **Aucune course affichée** : essayez le filtre « Toutes les courses éligibles ». En fin de journée, ou le
+  matin avant l'ouverture des cotes, il peut n'y avoir aucune course à proposer.
+- Le détail technique et les sources sont dans `README.md`.

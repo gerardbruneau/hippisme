@@ -1,0 +1,81 @@
+# Hippisme
+
+Sélection hippique selon les cotes Zeturf. Courses françaises de 10 partants et plus, cotes relevées
+en continu, sélection recalculée à chaque relevé.
+
+## La règle appliquée
+
+- Courses françaises uniquement, à partir de 10 partants déclarés. En dessous, la course n'est pas proposée.
+- 10 à 14 partants : 6 chevaux. 15 à 16 partants : 7 chevaux. 17 partants et plus : 8 chevaux.
+- Dans chaque course, on retient les 8 cotes les plus basses du champ, puis on joue les 6, 7 ou 8 plus basses
+  parmi ces huit.
+- La cote qui décide de la sélection est celle de Zeturf (simple gagnant). La cote du PMU est affichée à côté
+  pour comparaison et n'entre pas dans la règle.
+- Le nombre de partants peut changer jusqu'au départ : la sélection est recalculée à chaque relevé et le seuil
+  appliqué est affiché sur chaque course.
+
+## Sources de données
+
+| Donnée | Source | Détail |
+| --- | --- | --- |
+| Programme, réunions, courses | API publique TurfInfo du PMU | `https://online.turfinfo.api.pmu.fr/rest/client/1/programme/{JJMMAAAA}` |
+| Partants, statuts, musique | API PMU | `/R{n}/C{n}/participants` |
+| Cotes PMU simple gagnant | API PMU | `/R{n}/C{n}/rapports/SIMPLE_GAGNANT` |
+| Cotes Zeturf (SG, placé, ZEcouillon, ZEshow) | Page publique de la course sur zeturf.fr | bloc `cotesInfos` présent dans la page |
+
+Aucun compte, aucune clé, aucune session. On n'utilise que les pages publiques de Zeturf : l'endpoint interne
+`/api/cotes` est exclu par le `robots.txt` du site et n'est jamais appelé.
+
+## Installation
+
+Node.js 18 ou plus. Aucune dépendance à installer.
+
+```bash
+node server.js
+```
+
+Puis ouvrir <http://localhost:8099>.
+
+Variables d'environnement :
+
+| Variable | Défaut | Rôle |
+| --- | --- | --- |
+| `PORT` | 8099 | Port d'écoute |
+| `REFRESH_MS` | 45000 | Intervalle de relevé côté serveur |
+| `CONCURRENCE` | 4 | Requêtes simultanées vers les deux sites |
+
+## Fonctionnement
+
+1. Le serveur lit le programme PMU du jour, garde les courses françaises de 10 partants déclarés et plus.
+2. Il lit la liste des courses Zeturf du jour (une seule page) et rapproche chaque course PMU de sa course
+   Zeturf. Le numéro R/C diffère souvent entre les deux opérateurs : le rapprochement se fait sur le nom du
+   prix, l'hippodrome présent dans l'adresse de la course, et l'heure de départ à trois minutes. Un simple
+   numéro de course ne suffit jamais ; sans accord net, la course est marquée « Zeturf indisponible » plutôt
+   que d'afficher une cote douteuse.
+3. Pour chaque course retenue : partants et cotes PMU, cotes Zeturf, puis calcul de la sélection.
+4. L'historique des cotes est conservé dans `data/historique-{date}.json` et alimente les mini-courbes.
+5. La page interroge `/api/state` toutes les 30 secondes ; le serveur relève toutes les 45 secondes.
+
+## Points d'entrée
+
+| Route | Contenu |
+| --- | --- |
+| `/` | Interface |
+| `/api/state` | État complet (courses, partants, cotes, sélection, historique) |
+| `/api/state?refresh=1` | Relevé immédiat puis état |
+| `/api/state?date=AAAA-MM-JJ` | Programme d'un autre jour (cotes Zeturf : jour même seulement) |
+| `/api/health` | État de la collecte et âge du dernier relevé |
+
+## Limites connues
+
+- Les cotes Zeturf viennent de la page publique de la course : cache HTTP de 30 secondes, donc une fraîcheur
+  de 30 à 60 secondes, pas du tick par tick. Le flux temps réel interne de Zeturf n'est pas utilisé.
+- Les cotes Zeturf ne sont disponibles que pour la journée en cours (Zeturf ne publie pas de liste datée).
+- Le matin, avant l'ouverture des paris, les cotes n'existent pas encore : la course s'affiche « cotes pas
+  encore ouvertes » et aucune sélection n'est proposée.
+- ZEshow et ZECouillon n'existent pas au PMU. Ces deux cotes ne peuvent venir que de Zeturf.
+- Les cotes de combinaisons (trio, 2 sur 4) ne sont pas toujours publiées avant la course ; l'application
+  n'affiche donc que les cotes simples par cheval.
+- L'API du PMU n'est pas documentée et peut changer sans préavis. En cas d'échec, l'erreur apparaît en haut de
+  la page et le dernier état valide reste affiché.
+- Usage personnel. Pas de rediffusion, pas de revente, cadence de relevé volontairement modérée.

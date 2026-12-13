@@ -1,0 +1,11 @@
+{
+  "name": "hippisme",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Selection hippique selon les cotes Zeturf (courses francaises, 10 partants et plus)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=18" }
+}
