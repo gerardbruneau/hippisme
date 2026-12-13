@@ -37,6 +37,15 @@ body.sombre {
   box-sizing: border-box;
 }
 
+html {
+  background: var(--fond);
+  color-scheme: only light;
+}
+
+body.sombre {
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
   padding: 0 0 44px;
@@ -111,10 +120,9 @@ h2 {
 
 .bandeau {
   display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: flex-end;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 14px;
+  align-items: stretch;
   padding: 16px 28px;
   background: var(--fond-2);
   border-bottom: 1px solid var(--bord);
@@ -146,12 +154,14 @@ h2 {
   flex-wrap: wrap;
   gap: 12px;
   align-items: flex-end;
+  justify-content: flex-start;
 }
 
 .champ {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  width: 200px;
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.8px;
@@ -168,6 +178,26 @@ button {
   padding: 9px 13px;
   font-size: 15px;
   font-family: inherit;
+}
+
+/* Selecteur neutre : le rendu natif change de largeur entre theme clair et sombre,
+   ce qui decalait la barre de filtres. On dessine la fleche nous-memes. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236b7f92' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+body.sombre select {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b7cbdc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.champ.large {
+  width: 240px;
 }
 
 button {

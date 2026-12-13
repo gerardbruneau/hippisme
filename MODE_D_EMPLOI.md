@@ -42,8 +42,9 @@ secondes. Le bouton « Rafraîchir maintenant » force un relevé immédiat.
 ## 3. L'écran
 
 - En haut : l'heure de Paris, l'heure de Mexico et l'heure du dernier relevé.
-- Le bouton **Thème sombre** / **Thème clair**, à droite des filtres, change l'affichage. Le thème clair est
-  celui par défaut, le choix est mémorisé sur l'appareil.
+- Le bouton **Passer en thème sombre** / **Passer en thème clair**, à droite des filtres, change l'affichage. Le
+  thème clair est celui par défaut, le choix est mémorisé sur l'appareil. Les deux thèmes ont exactement la même
+  mise en page : seules les couleurs changent.
 - Les compteurs : nombre de courses du jour, nombre de courses éligibles, nombre de courses dont les cotes
   sont ouvertes, nombre de courses affichées.
 - Le choix du jour : aujourd'hui par défaut, ou les jours suivants publiés par le PMU. Les jours suivants
@@ -92,7 +93,9 @@ gris. Un cheval non partant apparaît estompé.
 ## 6. Réglages
 
 Les deux thèmes sont aussi lisibles l'un que l'autre : fond clair avec texte presque noir, ou fond sombre avec
-texte presque blanc, et des couleurs franches pour les cotes et les évolutions.
+texte presque blanc, et des couleurs franches pour les cotes et les évolutions. La page déclare au navigateur
+qu'elle gère elle-même les couleurs (`color-scheme: only light`), ce qui évite que Chrome ou Brave appliquent
+leur mode sombre forcé et transforment le thème clair en gris foncé.
 
 Dans le dossier, `server.js` accepte trois variables d'environnement :
 

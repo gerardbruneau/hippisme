@@ -293,7 +293,7 @@ function horloges() {
 const CLE_THEME = 'hippisme-theme';
 function appliquerTheme(sombre) {
   document.body.classList.toggle('sombre', sombre);
-  document.getElementById('bouton-theme').textContent = sombre ? 'Thème clair' : 'Thème sombre';
+  document.getElementById('bouton-theme').textContent = sombre ? 'Passer en thème clair' : 'Passer en thème sombre';
 }
 const themeDemande = new URLSearchParams(location.search).get('theme');
 appliquerTheme(themeDemande ? themeDemande === 'sombre' : localStorage.getItem(CLE_THEME) === 'sombre');

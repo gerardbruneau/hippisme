@@ -1,20 +1,20 @@
 # Hippisme : application de sélection hippique.
-# Un seul fichier à monter (dist/hippisme.js), l'interface est embarquée dedans.
+# Le dossier du projet est monté tel quel dans /app : aucun fichier seul monté,
+# ce qui évite le conflit fichier/dossier du runtime OCI.
+# network_mode: host évite tout réseau Docker à créer (pools d'adresses épuisés sur un NAS chargé).
+version: "3.8"
 services:
   hippisme:
     image: node:20-alpine
     container_name: hippisme
     working_dir: /app
-    command: ["node", "hippisme.js"]
+    command: ["node", "/app/hippisme.js"]
+    network_mode: host
     environment:
-      - PORT=8099
+      - PORT=38501
       - REFRESH_MS=45000
       - CONCURRENCE=4
       - TZ=Europe/Paris
     volumes:
-      - ./dist/hippisme.js:/app/hippisme.js:ro
-      - ./data:/app/data
-    ports:
-      # port sur le NAS : 38501  ->  port dans le conteneur : 8099
-      - "38501:8099"
+      - ./:/app
     restart: unless-stopped
