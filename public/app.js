@@ -140,6 +140,23 @@ function ligneRunner(runner, series) {
   </tr>`;
 }
 
+function bandeauAJouer(course) {
+  const detail = `${course.seuil.nb ? course.seuil.nb + ' chevaux' : 'on ne joue pas'} · ${course.partantsDeclares} partants`;
+  if (!course.cotesOuvertes) {
+    return `<div class="a-jouer attente">
+      <span class="a-jouer-libelle">À jouer</span>
+      <span class="a-jouer-numeros">en attente des cotes</span>
+      <span class="a-jouer-detail">${echappe(detail)}</span>
+    </div>`;
+  }
+  const numeros = course.retenus.length ? course.retenus.join(' - ') : 'aucun cheval';
+  return `<div class="a-jouer">
+      <span class="a-jouer-libelle">À jouer</span>
+      <span class="a-jouer-numeros">${echappe(numeros)}</span>
+      <span class="a-jouer-detail">${echappe(detail)}</span>
+    </div>`;
+}
+
 function carteCourse(course) {
   const lignes = course.runners
     .map((r) => ligneRunner(r, course.series ? course.series[r.num] : null))
@@ -174,6 +191,7 @@ function carteCourse(course) {
         <span class="compte-a-rebours">${compteARebours(course.heureDepart)}</span>
       </div>
     </div>
+    ${bandeauAJouer(course)}
     <div class="tableau">
     <table>
       <thead>

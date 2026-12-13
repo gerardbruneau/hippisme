@@ -383,6 +383,49 @@ body.sombre .badge.zeturf_indisponible {
   color: var(--texte);
 }
 
+.a-jouer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  padding: 14px 18px;
+  background: var(--accent-clair);
+  border-bottom: 2px solid var(--accent);
+  color: var(--texte);
+}
+
+.a-jouer.attente {
+  background: var(--fond-2);
+  border-bottom-color: var(--bord-fort);
+}
+
+.a-jouer-libelle {
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--texte);
+}
+
+.a-jouer-numeros {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--texte);
+  font-variant-numeric: tabular-nums;
+}
+
+.a-jouer.attente .a-jouer-numeros {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.a-jouer-detail {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texte);
+}
+
 .tableau {
   overflow-x: auto;
 }
@@ -577,6 +620,12 @@ tr.retenu .num {
   }
   .cheval {
     font-size: 15.5px;
+  }
+  .a-jouer-numeros {
+    font-size: 22px;
+  }
+  .a-jouer {
+    padding: 12px 14px;
   }
 }
 
