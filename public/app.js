@@ -14,6 +14,7 @@ const el = {
   filtreEtat: document.getElementById('filtre-etat'),
   filtreHippodrome: document.getElementById('filtre-hippodrome'),
   filtreDate: document.getElementById('filtre-date'),
+  contexte: document.getElementById('contexte-hippodrome'),
   bouton: document.getElementById('bouton-refresh'),
   horlogeParis: document.getElementById('horloge-paris'),
   horlogeMexico: document.getElementById('horloge-mexico'),
@@ -215,6 +216,34 @@ function filtre(course) {
   return true;
 }
 
+function libelleFiltreEtat() {
+  const option = el.filtreEtat.options[el.filtreEtat.selectedIndex];
+  return option ? option.textContent.trim() : '';
+}
+
+function infoHippodrome(etat, nom) {
+  return ((etat.resume && etat.resume.hippodromes) || []).find((h) => h.nom === nom) || null;
+}
+
+function messageVide(etat) {
+  const hippo = el.filtreHippodrome.value;
+  if (hippo) {
+    const info = infoHippodrome(etat, hippo);
+    const jouables = info ? info.eligibles : 0;
+    if (info && jouables === 0) {
+      return `<p class="vide"><strong>${echappe(hippo)}</strong> : ${info.coursesJour} course${
+        info.coursesJour > 1 ? 's' : ''
+      } aujourd'hui, mais aucune avec 10 partants déclarés ou plus. Votre règle ne prévoit rien sur cet hippodrome.</p>`;
+    }
+    return `<p class="vide"><strong>${echappe(hippo)}</strong> : ${jouables} course${
+      jouables > 1 ? 's' : ''
+    } jouable${jouables > 1 ? 's' : ''}, mais aucune ne correspond au filtre « ${echappe(
+      libelleFiltreEtat()
+    )} ».<br /><button type="button" id="bouton-tout-voir">Voir toutes les courses jouables de ${echappe(hippo)}</button></p>`;
+  }
+  return '<p class="vide">Aucune course ne correspond au filtre. Essayez « Toutes les courses éligibles », ou attendez l\'ouverture des cotes.</p>';
+}
+
 function rendre() {
   if (!etatCourant) return;
   const etat = etatCourant;
@@ -238,21 +267,38 @@ function rendre() {
     })
     .join('');
 
-  const hippodromes = [...new Set((etat.courses || []).map((c) => c.hippodrome))].sort();
+  const listeHippo = (etat.resume && etat.resume.hippodromes) || [];
   const valeurActuelle = el.filtreHippodrome.value || el.filtreHippodrome.dataset.demande || '';
   if (el.filtreHippodrome.dataset.demande) delete el.filtreHippodrome.dataset.demande;
   el.filtreHippodrome.innerHTML =
-    '<option value="">Tous</option>' +
-    hippodromes.map((h) => `<option value="${echappe(h)}"${h === valeurActuelle ? ' selected' : ''}>${echappe(h)}</option>`).join('');
+    '<option value="">Tous les hippodromes</option>' +
+    listeHippo
+      .map((h) => {
+        const detail = h.eligibles === 0 ? 'aucune jouable' : `${h.eligibles} jouable${h.eligibles > 1 ? 's' : ''}`;
+        return `<option value="${echappe(h.nom)}"${h.nom === valeurActuelle ? ' selected' : ''}>${echappe(h.nom)} (${detail})</option>`;
+      })
+      .join('');
+  if (valeurActuelle) el.filtreHippodrome.value = valeurActuelle;
+
+  const hippoChoisi = el.filtreHippodrome.value;
+  const info = hippoChoisi ? infoHippodrome(etat, hippoChoisi) : null;
+  el.contexte.innerHTML = info
+    ? `<strong>${echappe(info.nom)}</strong> : ${info.coursesJour} course${info.coursesJour > 1 ? 's' : ''} aujourd'hui, ${info.eligibles} jouable${info.eligibles > 1 ? 's' : ''} (10 partants déclarés et plus) · ${courses.length} affichée${courses.length > 1 ? 's' : ''}`
+    : '';
 
   const messages = [];
   for (const a of etat.avertissements || []) messages.push(`<div class="message avertissement">${echappe(a)}</div>`);
   for (const e of (etat.erreurs || []).slice(-4)) messages.push(`<div class="message">${echappe(e)}</div>`);
   el.messages.innerHTML = messages.join('');
 
-  el.courses.innerHTML = courses.length
-    ? courses.map(carteCourse).join('')
-    : '<p class="vide">Aucune course ne correspond au filtre. Essayez « Toutes les courses éligibles », ou attendez l\'ouverture des cotes.</p>';
+  el.courses.innerHTML = courses.length ? courses.map(carteCourse).join('') : messageVide(etat);
+  const boutonToutVoir = document.getElementById('bouton-tout-voir');
+  if (boutonToutVoir) {
+    boutonToutVoir.addEventListener('click', () => {
+      el.filtreEtat.value = 'toutes';
+      rendre();
+    });
+  }
 
   el.dernierReleve.textContent = heureLongue(etat.genere);
   if (etat.date) {

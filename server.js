@@ -254,6 +254,20 @@ async function construireEtat(date) {
   });
 
   const courses = traitees.filter(Boolean).sort((a, b) => (a.heureDepart || 0) - (b.heureDepart || 0));
+  const parHippodrome = new Map();
+  for (const c of prog.courses) {
+    if (c.pays !== 'FRA') continue;
+    const entree = parHippodrome.get(c.hippodrome) || {
+      nom: c.hippodrome,
+      coursesJour: 0,
+      eligibles: 0,
+    };
+    entree.coursesJour += 1;
+    if (c.partantsDeclares >= 10) entree.eligibles += 1;
+    parHippodrome.set(c.hippodrome, entree);
+  }
+  const hippodromes = [...parHippodrome.values()].sort((a, b) => a.nom.localeCompare(b.nom));
+
   const avecCotes = courses.filter((c) => c.cotesOuvertes).length;
   const retenues = courses.filter((c) => c.cotesOuvertes && c.etatCourse !== 'partie').length;
   const sansRapprochement = courses.filter((c) => !c.zeturf).length;
@@ -271,6 +285,7 @@ async function construireEtat(date) {
       coursesARetour: retenues,
       coursesSansRapprochement: sansRapprochement,
       datesDisponibles: prog.datesDisponibles,
+      hippodromes,
       zeturfCoursesListees: coursesZeturf.length,
     },
     erreurs,

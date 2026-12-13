@@ -233,6 +233,17 @@ body.sombre button.secondaire {
   border-color: var(--bord-fort);
 }
 
+.contexte {
+  margin: 0;
+  padding: 12px 28px 0;
+  font-size: 15px;
+  color: var(--texte);
+}
+
+.contexte:empty {
+  display: none;
+}
+
 .messages {
   padding: 10px 28px 0;
 }
@@ -518,9 +529,14 @@ tr.retenu .num {
 }
 
 .vide {
-  padding: 40px 28px;
-  color: var(--texte-2);
+  padding: 32px 28px;
+  color: var(--texte);
   font-size: 16px;
+  line-height: 1.6;
+}
+
+.vide button {
+  margin-top: 14px;
 }
 
 .pied {
