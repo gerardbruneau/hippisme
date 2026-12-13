@@ -144,6 +144,7 @@ async function construireEtat(date) {
         entraineur: p.entraineur,
         musique: p.musique,
         coteZeturf: null,
+        coteReference: null,
         zc: null,
         zs: null,
         spMin: null,
@@ -165,6 +166,7 @@ async function construireEtat(date) {
           musique: '',
         };
         runner.coteZeturf = cz.sg;
+        runner.coteReference = cz.reference;
         runner.zc = cz.zc;
         runner.zs = cz.zs;
         runner.spMin = cz.spMin;
@@ -184,7 +186,7 @@ async function construireEtat(date) {
     const runners = [...parNum.values()].sort((a, b) => a.num - b.num);
     const selection = construireSelection(c.partantsDeclares, runners);
 
-    const cleBase = `${date}|R${c.reunion}C${c.course}`;
+    const cleBase = `${date}|R${c.reunion}C${c.course}|${z ? z.slug : 'sans-zeturf'}`;
     for (const r of selection.runners) {
       if (typeof r.coteZeturf === 'number') {
         ajouterHistorique(`${cleBase}|${r.num}|zeturf`, r.coteZeturf);

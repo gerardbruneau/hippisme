@@ -86,7 +86,11 @@ function sparkline(serie) {
 }
 
 function evolution(runner, serie) {
-  const points = serie || [];
+  let points = serie || [];
+  // Avant d'avoir deux releves, on montre l'ecart entre la cote de reference Zeturf et la cote du moment.
+  if (points.length < 2 && runner.coteReference && runner.coteZeturf) {
+    points = [{ t: 0, v: runner.coteReference }, { t: 1, v: runner.coteZeturf }];
+  }
   if (points.length < 2) return '<span class="flèche">—</span>';
   const premier = points[0].v;
   const dernier = points[points.length - 1].v;
