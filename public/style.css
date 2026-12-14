@@ -1555,3 +1555,20 @@ body.sombre .bloc-rapport.vert {
     padding: 6px 11px;
   }
 }
+
+/* Rapports Zeturf, affiches a cote de ceux du PMU */
+.rapports-zeturf {
+  border-top: 3px solid var(--bord);
+}
+
+.rapports-zeturf .rapport-ligne strong {
+  color: var(--texte);
+}
+
+/* Rapport reel du couple gagnant, sous la pastille */
+.bloc-rapport-reel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bord);
+  font-weight: 600;
+}
