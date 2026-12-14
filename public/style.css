@@ -1423,3 +1423,55 @@ body.sombre .bloc-rapport.vert {
   color: var(--texte-2);
   font-size: 14px;
 }
+
+/* La legende est repliable : une seule ligne fermee, pour laisser les courses
+   en haut de page. Elle s'ouvre la premiere fois, puis garde son etat. */
+.legende-rapport summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--accent);
+  list-style: none;
+}
+
+.legende-rapport summary::-webkit-details-marker {
+  display: none;
+}
+
+.legende-rapport summary::after {
+  content: "Ouvrir";
+  margin-left: auto;
+  padding: 3px 12px;
+  border: 2px solid var(--bord-fort);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--texte);
+  background: var(--carte);
+}
+
+.legende-rapport[open] summary::after {
+  content: "Fermer";
+}
+
+.legende-rapport[open] summary {
+  margin-bottom: 10px;
+}
+
+.legende-rapport .legende-corps {
+  border-top: 2px solid var(--bord);
+  padding-top: 10px;
+}
+
+@media (max-width: 560px) {
+  .legende-rapport summary {
+    font-size: 16px;
+  }
+  .legende-rapport summary::after {
+    font-size: 12px;
+    padding: 3px 10px;
+  }
+}
