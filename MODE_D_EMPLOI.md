@@ -48,7 +48,8 @@ secondes. Le bouton « Rafraîchir maintenant » force un relevé immédiat.
   mise en page : seules les couleurs changent.
 - Les compteurs : nombre de courses du jour, nombre de courses éligibles, nombre de courses dont les cotes
   sont ouvertes, nombre de courses affichées.
-- La pastille de couleur de chaque course : elle résume le rapport attendu du couplé gagnant, voir la section 4.
+- La pastille de couleur de chaque course : elle résume le rapport attendu du couplé gagnant, et le filtre « Pastille » garde
+  seulement les couleurs choisies. Voir la section 4.
 - Le choix du jour : aujourd'hui par défaut, les jours suivants publiés par le PMU, et les 14 derniers jours.
   Les jours suivants affichent le programme et les partants, sans cotes : elles n'ouvrent que le jour de la
   course. Les jours passés sont regroupés en haut de la liste sous « Jours passés (cotes figées) ».
@@ -111,7 +112,9 @@ paierait-il assez pour couvrir le coût de la couverture complète de la sélect
 
 Le calcul :
 
-- rapport estimé = 0,47 x cote du favori x cote du deuxième favori (cotes PMU du simple gagnant) ;
+- rapport estimé = 0,47 x cote du favori x cote du deuxième favori, avec les cotes PMU du simple gagnant ; les deux
+  favoris sont ceux de la règle, c'est-à-dire les deux cotes Zeturf les plus basses (les deux cotes PMU les plus
+  basses quand Zeturf est injoignable et que la sélection se fait sur le PMU) ;
 - coût de la couverture complète : 15 € pour 6 chevaux, 21 € pour 7 chevaux, 28 € pour 8 chevaux, à 1 € par
   combinaison de deux chevaux ;
 - la pastille compare les deux : **rouge** quand le rapport attendu reste loin sous le coût (moins de 60 % du
@@ -127,14 +130,29 @@ La course dépliée écrit sous la pastille ce que la couleur veut dire, le rapp
 profil a réellement donné sur ces 60 jours : le nombre de fois sur 100 où la couverture a été gagnante, et ce
 qu'elle a rendu pour 100 € misés. Ces deux chiffres sont mesurés, pas estimés.
 
+Le filtre par couleur. Au-dessus des courses, le groupe **Pastille** propose trois cases : Vert, Orange et Rouge, avec
+entre parenthèses le nombre de courses de cette couleur. Toutes cochées, aucune course n'est écartée. Décocher une
+couleur retire ses courses de la liste, sans toucher aux autres filtres : décocher Orange et Rouge ne laisse que les
+vertes. Les nombres entre parenthèses suivent les autres filtres (jour, état, hippodrome), donc ils disent à chaque
+instant combien de courses de chaque couleur restent. Si aucune couleur n'est cochée, l'application l'écrit au lieu
+d'afficher une page vide. Sur une journée passée, le groupe disparaît : il n'y a pas de pastille sur une course
+courue.
+
+Le journal. L'application note chaque course dans `data/journal-pastille.json`, également lisible à l'adresse
+`/api/journal-pastille` : les deux favoris de la règle, leurs cotes Zeturf et PMU, le rapport estimé et la couleur,
+puis, une fois la course courue, l'arrivée, le rapport réel du couplé gagnant, si les deux favoris sont passés et ce
+que la couverture a donné. Les favoris et l'estimation se figent au départ. Ce journal sert à remesurer le
+coefficient avec les deux favoris de la règle : les 12 % et 18 % cités plus haut ont été mesurés avec les deux
+favoris du PMU, et les deux choix donnent les mêmes chevaux dans un peu plus d'une course sur deux.
+
 Trois choses à savoir :
 
 - **Le vert ne veut pas dire que la course est gagnante.** Il dit seulement que le rapport attendu couvre la
   mise. Sur les 60 jours mesurés, les courses vertes ont été gagnées moins souvent que les rouges, 47 fois sur
   100 contre 71, et aucune des trois couleurs n'a rendu 100 € pour 100 € misés.
-- Le calcul utilise les cotes PMU des deux favoris, parce que c'est sur les cotes PMU et les rapports PMU que le
-  coefficient a été mesuré. Sur certaines courses, les deux favoris du PMU ne sont pas les deux favoris Zeturf de
-  la sélection : le détail de la course affiche les deux cotes utilisées.
+- Le rapport se calcule sur les cotes PMU des deux favoris de la règle, parce que c'est sur les cotes PMU et les
+  rapports PMU que le coefficient a été mesuré. Le détail de la course écrit les deux numéros retenus et les deux
+  cotes utilisées, donc le calcul est vérifiable à l'écran.
 - Sur une journée passée, la pastille ne s'affiche pas : la course est finie, un rapport estimé n'y veut plus
   rien dire.
 
