@@ -400,6 +400,12 @@ body.sombre .carte.ouverte .bascule {
   border: 1px solid transparent;
 }
 
+.badge.sans-selection {
+  background: var(--fond-2);
+  color: var(--texte-2);
+  border-color: var(--bord-fort);
+}
+
 .badge.seuil {
   background: var(--accent-clair);
   border-color: var(--accent);

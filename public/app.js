@@ -108,6 +108,7 @@ const LIBELLES_ETAT = {
   imminent: 'Départ imminent',
   partie: 'Course partie',
   cotes_non_ouvertes: 'Cotes pas encore ouvertes',
+  zeturf_indisponible: 'Zeturf indisponible',
 };
 
 function ligneRunner(runner, series) {
@@ -171,13 +172,16 @@ function euros(valeur) {
 function ligneAJouer(course) {
   if (!course.cotesOuvertes) {
     return `<span class="entete-a-jouer attente"><span class="entete-a-jouer-libelle">À jouer</span>
-      <span class="entete-a-jouer-numeros">en attente des cotes</span></span>`;
+      <span class="entete-a-jouer-numeros">cotes pas encore ouvertes</span></span>`;
   }
   const n = course.retenus.length;
-  const numeros = n ? course.retenus.join(' - ') : 'aucun cheval';
+  if (!n) {
+    return `<span class="entete-a-jouer attente"><span class="entete-a-jouer-libelle">À jouer</span>
+      <span class="entete-a-jouer-numeros">pas de sélection : cotes Zeturf manquantes</span></span>`;
+  }
   return `<span class="entete-a-jouer">
       <span class="entete-a-jouer-libelle">À jouer</span>
-      <span class="entete-a-jouer-numeros">${echappe(numeros)}</span>
+      <span class="entete-a-jouer-numeros">${echappe(course.retenus.join(' - '))}</span>
       <span class="entete-a-jouer-detail">${n} chevaux</span>
     </span>`;
 }
@@ -285,7 +289,9 @@ function carteCourse(course) {
       </div>
       <div class="badges">
         <span class="badge ${course.etatCourse}">${LIBELLES_ETAT[course.etatCourse] || course.etatCourse}</span>
-        <span class="badge seuil">${course.seuil.nb ? course.seuil.nb + ' chevaux' : 'on ne joue pas'}</span>
+        <span class="badge seuil${course.retenus.length ? '' : ' sans-selection'}">${
+          course.retenus.length ? course.retenus.length + ' chevaux' : 'pas de sélection'
+        }</span>
         <span class="compte-a-rebours">${compteARebours(course.heureDepart)}</span>
       </div>
       ${ligneAJouer(course)}
@@ -319,6 +325,8 @@ function carteCourse(course) {
           ? `<span>Les 8 plus basses : <strong>${echappe(huit)}</strong></span>
       <span>Retenus (${course.retenus.length}) : <strong>${echappe(retenus)}</strong></span>
       <span>${echappe(nbCotes)}${fraicheur ? ' · ' + echappe(fraicheur) : ''}</span>`
+          : course.cotesOuvertes
+          ? `<span>Pas de sélection : ${echappe(course.raisonSansCotes || 'cotes Zeturf indisponibles')}. Les cotes du PMU restent affichées à titre indicatif.</span>`
           : `<span>Aucune cote pour l'instant : la sélection se calculera dès l'ouverture des paris</span>`
       }
       ${lien}
@@ -371,9 +379,9 @@ function messageVide(etat) {
     }
     return `<p class="vide"><strong>${echappe(hippo)}</strong> : ${jouables} course${
       jouables > 1 ? 's' : ''
-    } jouable${jouables > 1 ? 's' : ''}, mais aucune ne correspond au filtre « ${echappe(
+    } avec ${reglages().partantsMinimum} partants ou plus, mais aucune ne correspond au filtre « ${echappe(
       libelleFiltreEtat()
-    )} ».<br /><button type="button" id="bouton-tout-voir">Voir toutes les courses jouables de ${echappe(hippo)}</button></p>`;
+    )} ».<br /><button type="button" id="bouton-tout-voir">Voir toutes les courses de ${echappe(hippo)}</button></p>`;
   }
   return '<p class="vide">Aucune course ne correspond au filtre. Essayez « Toutes les courses éligibles », ou attendez l\'ouverture des cotes.</p>';
 }
@@ -408,7 +416,7 @@ function rendre() {
     '<option value="">Tous les hippodromes</option>' +
     listeHippo
       .map((h) => {
-        const detail = h.eligibles === 0 ? 'aucune jouable' : `${h.eligibles} jouable${h.eligibles > 1 ? 's' : ''}`;
+        const detail = String(h.eligibles);
         return `<option value="${echappe(h.nom)}"${h.nom === valeurActuelle ? ' selected' : ''}>${echappe(h.nom)} (${detail})</option>`;
       })
       .join('');
@@ -416,9 +424,25 @@ function rendre() {
 
   const hippoChoisi = el.filtreHippodrome.value;
   const info = hippoChoisi ? infoHippodrome(etat, hippoChoisi) : null;
-  el.contexte.innerHTML = info
-    ? `<strong>${echappe(info.nom)}</strong> : ${info.coursesJour} course${info.coursesJour > 1 ? 's' : ''} aujourd'hui, ${info.eligibles} jouable${info.eligibles > 1 ? 's' : ''} (${reglages().partantsMinimum} partants déclarés et plus) · ${courses.length} affichée${courses.length > 1 ? 's' : ''}`
-    : '';
+  if (info) {
+    const eligiblesIci = (etat.courses || []).filter((c) => c.hippodrome === info.nom);
+    const sansCotes = eligiblesIci.filter((c) => !c.cotesOuvertes).length;
+    const masquees = eligiblesIci.length - courses.length;
+    const morceaux = [
+      `<strong>${echappe(info.nom)}</strong>`,
+      `${info.coursesJour} course${info.coursesJour > 1 ? 's' : ''} aujourd'hui`,
+      `${info.eligibles} avec ${reglages().partantsMinimum} partants ou plus`,
+      `${courses.length} affichée${courses.length > 1 ? 's' : ''} (filtre « ${echappe(libelleFiltreEtat())} »)`,
+    ];
+    if (masquees > 0) {
+      morceaux.push(
+        `${masquees} masquée${masquees > 1 ? 's' : ''}${sansCotes ? ` dont ${sansCotes} sans cotes ouvertes` : ''}`
+      );
+    }
+    el.contexte.innerHTML = morceaux.join(' · ');
+  } else {
+    el.contexte.innerHTML = '';
+  }
 
   const messages = [];
   for (const a of etat.avertissements || []) messages.push(`<div class="message avertissement">${echappe(a)}</div>`);
