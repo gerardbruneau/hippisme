@@ -11,7 +11,7 @@ for (const nom of publics) {
 }
 
 const modules = {};
-for (const nom of ['pmu', 'zeturf', 'selection']) {
+for (const nom of ['pmu', 'zeturf', 'selection', 'pastille']) {
   modules['./lib/' + nom] = fs.readFileSync(path.join(__dirname, 'lib', nom + '.js'), 'utf8');
 }
 
