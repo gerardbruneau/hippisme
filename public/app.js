@@ -61,7 +61,8 @@ function compteARebours(ms) {
 }
 
 function formateCote(v) {
-  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+  // Une cote a 0 n'existe pas : c'est une absence de cote chez le PMU.
+  if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return null;
   return v >= 10 ? v.toFixed(1) : v.toFixed(2).replace(/0$/, '');
 }
 
