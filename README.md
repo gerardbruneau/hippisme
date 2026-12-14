@@ -8,9 +8,10 @@ en continu, sélection recalculée à chaque relevé.
 - Courses françaises uniquement, à partir de 10 partants déclarés. En dessous, la course n'est pas proposée.
   Ces deux réglages (pays, minimum de partants) se changent dans la fenêtre **Paramètres** de l'application et
   sont enregistrés dans `data/reglages.json`.
-- 10 à 14 partants : 6 chevaux. 15 à 16 partants : 7 chevaux. 17 partants et plus : 8 chevaux.
-- Dans chaque course, on retient les 8 cotes les plus basses du champ, puis on joue les 6, 7 ou 8 plus basses
-  parmi ces huit.
+- 10 partants ou moins : 5 chevaux (10 € de couverture). 11 à 14 : 6 chevaux (15 €). 15 et plus : 7 chevaux
+  (21 €). Jamais 8 chevaux.
+- Dans chaque course, on retient les 7 cotes les plus basses du champ, puis on joue les 5, 6 ou 7 plus basses
+  parmi ces sept.
 - La cote qui décide de la sélection est celle de Zeturf (simple gagnant). La cote du PMU est affichée à côté
   pour comparaison et n'entre pas dans la règle.
 - Le nombre de partants peut changer jusqu'au départ : la sélection est recalculée à chaque relevé et le seuil
