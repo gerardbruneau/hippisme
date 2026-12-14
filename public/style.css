@@ -1475,3 +1475,83 @@ body.sombre .bloc-rapport.vert {
     padding: 3px 10px;
   }
 }
+
+/* ---- Filtre par couleur de pastille ------------------------------------- */
+/* Trois cases : vert, orange, rouge, avec le nombre de courses de chaque
+   couleur. Cocher garde la couleur, decocher la retire. */
+.filtre-couleurs {
+  width: auto;
+}
+
+.filtre-couleurs-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filtre-couleur {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border: 2px solid var(--bord-fort);
+  border-radius: 999px;
+  background: var(--carte);
+  color: var(--texte);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.filtre-couleur input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.filtre-couleur strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.filtre-couleur.vert {
+  border-color: var(--vert);
+  color: var(--vert);
+}
+
+.filtre-couleur.orange {
+  border-color: var(--or);
+  color: var(--or);
+}
+
+.filtre-couleur.rouge {
+  border-color: var(--rouge);
+  color: var(--rouge);
+}
+
+.filtre-couleur.cochee.vert {
+  background: #14603a;
+  border-color: #0c4227;
+  color: #ffffff;
+}
+
+.filtre-couleur.cochee.orange {
+  background: #a94d05;
+  border-color: #7a3703;
+  color: #ffffff;
+}
+
+.filtre-couleur.cochee.rouge {
+  background: #b3261e;
+  border-color: #7c130d;
+  color: #ffffff;
+}
+
+@media (max-width: 560px) {
+  .filtre-couleur {
+    font-size: 13px;
+    padding: 6px 11px;
+  }
+}
