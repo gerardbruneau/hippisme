@@ -6,10 +6,11 @@ const path = require('path');
 const pmu = require('./lib/pmu');
 const zeturf = require('./lib/zeturf');
 const { rapprocherCourse, construireSelection } = require('./lib/selection');
+const pastille = require('./lib/pastille');
 
 // Marque de version, affichee dans la page : permet de verifier d'un coup d'oeil
 // quelle version tourne sur la machine, sans ouvrir de fichier.
-const VERSION = '2026-12-14 12:15';
+const VERSION = '2026-12-14 12:30';
 
 const PORT = Number(process.env.PORT || 8099);
 const REFRESH_MS = Number(process.env.REFRESH_MS || 45000);
@@ -18,6 +19,48 @@ const DATA_DIR = path.join(__dirname, 'data');
 const CONCURRENCE = Number(process.env.CONCURRENCE || 4);
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
+
+// ---- Journal de la pastille -------------------------------------------------
+// Une ligne par course et par jour : les deux favoris de la regle, leurs cotes
+// Zeturf et PMU, l'estimation, puis l'arrivee et le rapport reel du couple. Il sert
+// a remesurer le coefficient dans quelques semaines, et a verifier que la couleur
+// colle au rapport reel.
+const FICHIER_JOURNAL = path.join(DATA_DIR, 'journal-pastille.json');
+let journalPastille = {};
+let journalModifie = false;
+
+function chargerJournalPastille() {
+  try {
+    journalPastille = JSON.parse(fs.readFileSync(FICHIER_JOURNAL, 'utf8')) || {};
+  } catch (e) {
+    journalPastille = {};
+  }
+}
+
+function ecrireJournalPastille() {
+  if (!journalModifie) return;
+  try {
+    fs.writeFileSync(FICHIER_JOURNAL, JSON.stringify(journalPastille));
+    journalModifie = false;
+  } catch (e) {
+    // un journal non ecrit ne doit jamais empecher l'affichage
+  }
+}
+
+// Les favoris et l'estimation se figent au depart : apres, les cotes ne veulent
+// plus dire la meme chose. L'arrivee et le rapport, eux, arrivent apres.
+function noterAuJournal(cle, infos) {
+  const ancien = journalPastille[cle] || {};
+  const rec = { ...ancien, ...infos };
+  if (ancien.figes) {
+    for (const champ of ['favoris', 'rapportEstime', 'cout', 'couleur', 'source', 'heureDepart', 'hippodrome', 'reunion', 'course', 'date']) {
+      if (ancien[champ] !== undefined) rec[champ] = ancien[champ];
+    }
+  }
+  if (infos.etatCourse === 'partie' || infos.arrivee) rec.figes = true;
+  journalPastille[cle] = rec;
+  journalModifie = true;
+}
 
 // Reglages choisis dans la fenetre Parametres, gardes d'un lancement a l'autre.
 const CHEMIN_REGLAGES = path.join(DATA_DIR, 'reglages.json');
@@ -68,6 +111,7 @@ function sauverReglages() {
 }
 
 let reglages = chargerReglages();
+chargerJournalPastille();
 
 function lireCorps(req) {
   return new Promise((resolve) => {
@@ -428,7 +472,50 @@ async function construireEtat(date) {
     cacheCourses.set(cle, cache);
     progression.fait += 1;
 
+    // Pastille de rapport estime : meme calcul ici et dans la page (lib/pastille.js).
+    const profil = pastille.profilPastille(selection.runners, selection.retenus.length, sourceCotes);
+
+    // Journal : ce qu'il faut pour remesurer le coefficient plus tard.
+    const infosJournal = {
+      date,
+      reunion: c.reunion,
+      course: c.course,
+      hippodrome: c.hippodrome,
+      libelle: c.libelle,
+      heureDepart: c.heureDepart,
+      etatCourse,
+      source: profil ? profil.source : sourceCotes,
+      favoris: profil ? profil.favoris : null,
+      rapportEstime: profil ? Number(profil.rapport.toFixed(2)) : null,
+      cout: profil ? profil.cout : null,
+      couleur: profil ? profil.couleur : null,
+    };
+    if (arrivee && arrivee.arrivee && arrivee.arrivee.length >= 2) {
+      const [premier, deuxieme] = arrivee.arrivee;
+      const paire = [premier, deuxieme].sort((x, y) => x - y).join('-');
+      const lignes = (arrivee.rapports && arrivee.rapports.COUPLE_GAGNANT) || [];
+      const ligne =
+        lignes.find((l) => !l.rembourse && String(l.combinaison || '').replace(/\s/g, '') === paire) ||
+        lignes.find((l) => !l.rembourse) ||
+        null;
+      const rapportReel = ligne && typeof ligne.euros === 'number' ? ligne.euros : null;
+      const numsFavoris = profil && profil.favoris ? profil.favoris.map((f) => f.num) : [];
+      const favorisPasses = numsFavoris.length === 2 && numsFavoris.includes(premier) && numsFavoris.includes(deuxieme);
+      const couvertureGagnante = selection.retenus.includes(premier) && selection.retenus.includes(deuxieme);
+      Object.assign(infosJournal, {
+        arrivee: arrivee.arrivee.slice(0, 3),
+        coupleGagnant: paire,
+        rapportCoupleReel: rapportReel,
+        favorisPasses,
+        rapportFavoris: favorisPasses ? rapportReel : null,
+        couvertureGagnante,
+        gainCouverture: couvertureGagnante ? rapportReel : 0,
+      });
+    }
+    noterAuJournal(`${date}|R${c.reunion}C${c.course}`, infosJournal);
+
     return {
+      profil,
       ...c,
       heureDepartZeturf: z ? z.departMs : null,
       zeturf: z
@@ -530,6 +617,7 @@ async function rafraichir(force = false) {
       etat = nouveau;
       dernierRefresh = Date.now();
       sauverHistorique();
+      ecrireJournalPastille();
       // Une journee passee ne bouge plus : on garde le releve sur disque pour que la
       // deuxieme visite soit instantanee, sans aucun appel a PMU ni a Zeturf.
       if (date < dateParis() && nouveau.ok) {
@@ -673,6 +761,14 @@ const serveur = http.createServer(async (req, res) => {
     if (url.pathname === '/api/progression') {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(progression));
+      return;
+    }
+    if (url.pathname === '/api/journal-pastille') {
+      const lignes = Object.entries(journalPastille)
+        .map(([cle, rec]) => ({ cle, ...rec }))
+        .sort((a, b) => String(a.cle).localeCompare(String(b.cle)));
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, fichier: FICHIER_JOURNAL, courses: lignes.length, journal: lignes }));
       return;
     }
     if (url.pathname === '/api/health') {
