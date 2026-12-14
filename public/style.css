@@ -1216,3 +1216,29 @@ tr.retenu .num {
   color: #a3231b;
   font-weight: 700;
 }
+
+/* Bandeau quand Zeturf ne repond pas, et resultat du test d'acces */
+.message.zeturf-ko {
+  border-left: 6px solid #a3231b;
+  background: #fdeceb;
+  color: #7d1a14;
+  font-size: 17px;
+}
+
+.resultat-test {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+  background: var(--carte);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--texte);
+}
+
+.version {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texte-2);
+}

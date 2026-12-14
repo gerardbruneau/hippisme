@@ -557,6 +557,16 @@ function rendre() {
       `<div class="message jour-passe"><strong>Journée passée.</strong> Les cotes affichées sont les cotes finales, figées à l'arrivée : la sélection est celle que la règle donnait au départ. Pas de rafraîchissement automatique sur un jour passé.</div>`
     );
   }
+  if (etat.resume && etat.resume.zeturfOk === false) {
+    const dernier = etat.resume.dernierZeturfOk;
+    messages.push(
+      `<div class="message zeturf-ko"><strong>Zeturf ne répond pas depuis cet ordinateur.</strong> ${
+        dernier
+          ? `Dernier relevé Zeturf réussi : ${echappe(heure(Date.parse(dernier), TZ_PARIS))} (heure de Paris).`
+          : "Aucun relevé Zeturf réussi depuis le démarrage."
+      } Les cotes Zeturf manquent donc pour toutes les courses ; celles du PMU restent affichées pour comparaison. Le bouton « Tester Zeturf » ci-dessus donne le code de réponse exact.</div>`
+    );
+  }
   for (const a of etat.avertissements || []) messages.push(`<div class="message avertissement">${echappe(a)}</div>`);
   for (const e of (etat.erreurs || []).slice(-4)) messages.push(`<div class="message">${echappe(e)}</div>`);
   el.messages.innerHTML = messages.join('');
@@ -577,6 +587,10 @@ function rendre() {
   }
 
   el.dernierReleve.textContent = heureLongue(etat.genere);
+  if (etat.resume && etat.resume.version) {
+    const v = document.getElementById('version');
+    if (v) v.textContent = `version ${etat.resume.version}`;
+  }
   if (etat.date) {
     const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ_PARIS }).format(new Date(etat.date + 'T12:00:00'));
     document.getElementById('date-jour').textContent = jour;
@@ -751,6 +765,23 @@ el.courses.addEventListener('click', (evenement) => {
 
 el.bouton.addEventListener('click', () => charger(true));
 el.filtreEtat.addEventListener('change', rendre);
+const boutonTestZeturf = document.getElementById('bouton-test-zeturf');
+if (boutonTestZeturf) {
+  boutonTestZeturf.addEventListener('click', async () => {
+    const zone = document.getElementById('resultat-test-zeturf');
+    zone.hidden = false;
+    zone.textContent = 'Test de Zeturf en cours…';
+    try {
+      const r = await fetch('/api/zeturf-test', { cache: 'no-store' }).then((x) => x.json());
+      zone.textContent = r.statut
+        ? `Zeturf répond ${r.statut} en ${r.ms} ms à ${heure(Date.parse(r.heure), TZ_PARIS)} (heure de Paris).`
+        : `Zeturf ne répond pas : ${r.erreur || 'aucune réponse'} après ${r.ms} ms.`;
+    } catch (e) {
+      zone.textContent = `Test impossible : ${e.message}`;
+    }
+  });
+}
+
 el.filtreDate.addEventListener('change', () => {
   dateAffichee = el.filtreDate.value;
   // Pas de refresh force : le serveur sert son cache disque pour une journee passee.

@@ -13,6 +13,7 @@
         <h1>Hippisme</h1>
         <p class="sous-titre" id="sous-titre">Sélection selon les cotes Zeturf · courses françaises · 10 partants et plus</p>
         <p class="jour" id="date-jour"></p>
+        <p class="version" id="version">version —</p>
       </div>
       <div class="horloges">
         <div><span class="etiquette">Paris</span><strong id="horloge-paris">--:--</strong></div>
@@ -42,12 +43,14 @@
           <select id="filtre-hippodrome"><option value="">Tous</option></select>
         </label>
         <button id="bouton-refresh" type="button">Rafraîchir maintenant</button>
+        <button id="bouton-test-zeturf" class="secondaire" type="button">Tester Zeturf</button>
         <button id="bouton-parametres" class="secondaire" type="button">Paramètres</button>
         <button id="bouton-theme" class="secondaire" type="button">Passer en thème sombre</button>
       </div>
     </section>
 
     <p id="contexte-hippodrome" class="contexte"></p>
+    <p id="resultat-test-zeturf" class="resultat-test" hidden></p>
 
     <div id="messages" class="messages"></div>
 

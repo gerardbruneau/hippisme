@@ -7,6 +7,10 @@ const pmu = require('./lib/pmu');
 const zeturf = require('./lib/zeturf');
 const { rapprocherCourse, construireSelection } = require('./lib/selection');
 
+// Marque de version, affichee dans la page : permet de verifier d'un coup d'oeil
+// quelle version tourne sur la machine, sans ouvrir de fichier.
+const VERSION = '2026-12-14 09:00';
+
 const PORT = Number(process.env.PORT || 8099);
 const REFRESH_MS = Number(process.env.REFRESH_MS || 45000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -99,6 +103,9 @@ const appels = { pmu: 0, zeturf: 0 };
 // toutes les 45 s envoyait plus de 150 requetes au PMU, qui finissait par bloquer l'acces.
 // Avancement du releve en cours, lu par la page pour afficher une barre de progression.
 const progression = { actif: false, date: null, fait: 0, total: 0 };
+
+// Heure du dernier succes Zeturf, pour pouvoir le dire clairement quand ca ne repond plus.
+let dernierZeturfOk = null;
 
 const cacheCourses = new Map(); // cle -> { participants, tParticipants, cotes, tCotes, couples, tCouples, zCotes, tZCotes }
 
@@ -218,6 +225,7 @@ async function construireEtat(date) {
   try {
     zet = await zeturf.programmeDuJour(date);
     appels.zeturf += 1;
+    dernierZeturfOk = new Date().toISOString();
   } catch (e) {
     avertissements.push(`programme Zeturf indisponible : ${e.message}`);
   }
@@ -287,6 +295,7 @@ async function construireEtat(date) {
         appels.zeturf += 1;
         cache.zCotes = cotesZ;
         cache.tZCotes = maintenant0;
+        if (cotesZ.ok) dernierZeturfOk = new Date().toISOString();
       } catch (e) {
         erreurs.push(`cotes Zeturf R${c.reunion}C${c.course} : ${e.message}`);
       }
@@ -465,6 +474,9 @@ async function construireEtat(date) {
       zeturfCoursesListees: coursesZeturf.length,
       jourPasse,
       appels: { ...appels },
+      version: VERSION,
+      zeturfOk: !!zet,
+      dernierZeturfOk,
       joursPasses: joursPasses(dateParis()),
       reglages: reglagesReleve,
     },
@@ -618,6 +630,13 @@ const serveur = http.createServer(async (req, res) => {
       }
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ ok: true, reglages }));
+      return;
+    }
+    if (url.pathname === '/api/zeturf-test') {
+      const resultat = await zeturf.testerAcces();
+      if (resultat.ok) dernierZeturfOk = resultat.heure;
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(resultat));
       return;
     }
     if (url.pathname === '/api/progression') {
