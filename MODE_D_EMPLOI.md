@@ -258,3 +258,23 @@ Exemple : `PORT=8100 REFRESH_MS=60000 node server.js`.
   matin avant l'ouverture des cotes, il peut n'y avoir aucune course à proposer. Vérifiez aussi les Paramètres :
   un minimum de partants trop haut écarte presque tout.
 - Le détail technique et les sources sont dans `README.md`.
+
+## 10. La page Analyse du journal
+
+Le bouton **Analyse**, dans la barre des filtres, ouvre un panneau qui résume ce que le journal a mesuré. Deux
+portées : **La journée** affichée, et **Tout le journal**, c'est-à-dire tout ce que l'application a enregistré
+depuis qu'elle tourne.
+
+Quatre classements, plus une liste :
+
+- les hippodromes, classés par rendement ;
+- le nombre de partants, par tranche (10 ou moins, 11 à 14, 15 à 16, 17 et plus) ;
+- la tranche de cote du favori ;
+- la couleur de la pastille : combien de fois le couple est passé et ce que ça a rendu ;
+- les courses qui ont payé plus que leur mise.
+
+Chaque ligne donne son nombre de courses. En dessous de 20 courses, la ligne porte la mention « peu de courses »
+et passe en gris : elle ne prouve rien. Un hippodrome vu huit fois ne se compare pas à un hippodrome vu cent fois.
+
+Le rendement s'entend toujours pour 100 € misés sur la sélection, avec les rapports réels du PMU. Le journal ne
+contient que les jours où l'application a tourné : le classement s'affine avec le temps.
