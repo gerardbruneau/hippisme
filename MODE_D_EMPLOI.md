@@ -5,8 +5,9 @@ votre règle automatiquement.
 
 ## 1. Ce que fait l'application
 
-Pour chaque course française de 10 partants déclarés et plus, elle affiche tous les partants classés par cote
-croissante (cote Zeturf simple gagnant), met en évidence les chevaux retenus, et rappelle le seuil appliqué.
+Pour chaque course retenue, elle affiche tous les partants classés par cote croissante (cote Zeturf simple
+gagnant), met en évidence les chevaux retenus, et rappelle le seuil appliqué. Par défaut : courses françaises de
+10 partants déclarés et plus. Ces deux réglages se changent dans la fenêtre **Paramètres** (voir plus bas).
 
 - 10 à 14 partants : 6 chevaux.
 - 15 à 16 partants : 7 chevaux.
@@ -59,7 +60,16 @@ secondes. Le bouton « Rafraîchir maintenant » force un relevé immédiat.
   nombre de partants déclarés, seuil appliqué, compte à rebours et état des cotes.
 
 En haut de chaque course, une ligne **À jouer** donne directement les numéros à jouer, en gros caractères, avec
-le nombre de chevaux et le nombre de partants à côté.
+le nombre de chevaux et le nombre de partants à côté. Sur la même ligne, elle donne le nombre de combinaisons et
+le coût à 1 € la combinaison :
+
+- **Jumelé gagnant** : 15 combinaisons pour 6 chevaux, 21 pour 7, 28 pour 8.
+- **Trio** : 20 combinaisons pour 6 chevaux, 35 pour 7, 56 pour 8.
+
+Sous cette ligne, une bande **Repère PMU, couplé gagnant** affiche les cotes de couplé gagnant du PMU pour les
+couples de chevaux retenus, quand le PMU les publie (elles arrivent souvent en cours de journée, et parfois
+seulement en partie). Zeturf ne publie aucune cote de couplé avant la course : ces cotes viennent du PMU et sont
+là pour situer les prix, elles n'entrent pas dans la règle. S'il n'y a rien à afficher, la bande n'apparaît pas.
 
 Dans le tableau :
 
@@ -97,7 +107,25 @@ gris. Un cheval non partant apparaît estompé.
   venir que de Zeturf.
 - Une cote basse n'est pas une prédiction. L'application applique votre règle, elle ne garantit aucun gain.
 
-## 6. Réglages
+## 6. La fenêtre Paramètres
+
+Le bouton **Paramètres**, à côté de « Rafraîchir maintenant », ouvre une fenêtre avec deux réglages :
+
+- **Quelles courses prendre** : « Courses françaises seulement » (par défaut) ou « Toutes les courses, étrangères
+  comprises ».
+- **Nombre minimum de partants** : de 6 à 24, 10 par défaut. En dessous de ce nombre, la course n'est pas
+  retenue.
+
+Le bouton **Enregistrer** applique les deux réglages tout de suite : les compteurs, la liste des hippodromes et
+les courses affichées sont refaits avec les nouveaux réglages. Ils sont écrits dans `data/reglages.json`, à côté
+du programme, donc ils restent en place au lancement suivant. **Annuler** ou la touche Échap referme sans rien
+changer.
+
+La fenêtre rappelle la règle des chevaux, qui ne change pas avec ces réglages : 10 à 14 partants donnent 6
+chevaux, 15 à 16 donnent 7 chevaux, 17 et plus donnent 8 chevaux. Le minimum de partants décide seulement si la
+course est retenue.
+
+## 7. Réglages d'affichage et d'exécution
 
 Les deux thèmes sont aussi lisibles l'un que l'autre : fond clair avec texte presque noir, ou fond sombre avec
 texte presque blanc, et des couleurs franches pour les cotes et les évolutions. La page déclare au navigateur
@@ -113,11 +141,12 @@ Dans le dossier, `server.js` accepte trois variables d'environnement :
 
 Exemple : `PORT=8100 REFRESH_MS=60000 node server.js`.
 
-## 7. En cas de problème
+## 8. En cas de problème
 
 - **Page blanche** : vérifier que le terminal affiche « Hippisme en ecoute sur http://localhost:8099 ».
 - **« Zeturf indisponible » sur toutes les courses** : la page Zeturf a peut-être changé de structure, ou le
   réseau bloque l'accès. Les cotes PMU continuent de fonctionner.
 - **Aucune course affichée** : essayez le filtre « Toutes les courses éligibles ». En fin de journée, ou le
-  matin avant l'ouverture des cotes, il peut n'y avoir aucune course à proposer.
+  matin avant l'ouverture des cotes, il peut n'y avoir aucune course à proposer. Vérifiez aussi les Paramètres :
+  un minimum de partants trop haut écarte presque tout.
 - Le détail technique et les sources sont dans `README.md`.

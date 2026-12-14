@@ -426,6 +426,62 @@ body.sombre .badge.zeturf_indisponible {
   color: var(--texte);
 }
 
+.a-jouer-combinaisons {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--texte);
+}
+
+.a-jouer-combinaisons strong {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.couples-pmu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  padding: 11px 18px;
+  background: var(--carte);
+  border-bottom: 1px solid var(--bord);
+  font-size: 15px;
+  color: var(--texte);
+}
+
+.couples-pmu-titre {
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.8px;
+}
+
+.couple {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.couple-sep {
+  color: var(--bord-fort);
+  font-weight: 700;
+}
+
+.couple strong {
+  color: var(--accent);
+  font-size: 17px;
+}
+
+.couples-pmu-note {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texte-2);
+}
+
 .tableau {
   overflow-x: auto;
 }
@@ -627,6 +683,22 @@ tr.retenu .num {
   .a-jouer {
     padding: 12px 14px;
   }
+  .a-jouer-combinaisons {
+    font-size: 15px;
+    gap: 6px 18px;
+  }
+  .a-jouer-combinaisons strong {
+    font-size: 17px;
+  }
+  .couples-pmu {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+  /* Sur telephone, les points separateurs tombent en fin de ligne : on garde
+     seulement l'espacement entre les couples. */
+  .couple-sep {
+    display: none;
+  }
 }
 
 @media (max-width: 900px) {
@@ -655,5 +727,156 @@ tr.retenu .num {
   thead th.col-large,
   tbody td.col-large {
     display: none;
+  }
+}
+
+/* Fenetre Parametres */
+.voile {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 12, 20, 0.62);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 16px;
+  overflow-y: auto;
+  z-index: 50;
+}
+
+.voile[hidden] {
+  display: none;
+}
+
+.fenetre {
+  background: var(--carte);
+  color: var(--texte);
+  border: 2px solid var(--bord-fort);
+  border-radius: 12px;
+  box-shadow: 0 18px 50px rgba(4, 12, 20, 0.35);
+  width: 100%;
+  max-width: 760px;
+  padding: 22px 26px 20px;
+}
+
+.fenetre h2 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  color: var(--accent);
+}
+
+.fenetre-intro {
+  margin: 0 0 18px;
+  font-size: 17px;
+  color: var(--texte-2);
+}
+
+.reglage {
+  border: 1px solid var(--bord);
+  border-radius: 10px;
+  padding: 12px 16px 14px;
+  margin: 0 0 16px;
+}
+
+.reglage legend {
+  font-size: 17px;
+  font-weight: 800;
+  padding: 0 6px;
+}
+
+.choix {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 9px 2px;
+  cursor: pointer;
+}
+
+.choix input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+  margin: 0;
+  flex: none;
+}
+
+.ligne-seuil {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.ligne-seuil select {
+  width: auto;
+  flex: 0 0 auto;
+  font-size: 19px;
+  font-weight: 700;
+  padding: 9px 38px 9px 16px;
+  min-width: 110px;
+}
+
+.rappel {
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  padding: 12px 18px 14px;
+  background: var(--accent-clair);
+  margin: 0 0 18px;
+}
+
+.rappel h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.rappel ul {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.rappel-note {
+  margin: 10px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fenetre-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fenetre-actions button {
+  font-size: 17px;
+  padding: 11px 22px;
+}
+
+.reglage-message {
+  margin: 14px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .voile {
+    padding: 16px 10px;
+  }
+  .fenetre {
+    padding: 18px 16px 16px;
+  }
+  .fenetre h2 {
+    font-size: 23px;
+  }
+  .choix {
+    font-size: 17px;
+  }
+  .rappel ul {
+    font-size: 16px;
   }
 }

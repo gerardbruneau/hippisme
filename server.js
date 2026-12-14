@@ -15,6 +15,54 @@ const CONCURRENCE = Number(process.env.CONCURRENCE || 4);
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
+// Reglages choisis dans la fenetre Parametres, gardes d'un lancement a l'autre.
+const CHEMIN_REGLAGES = path.join(DATA_DIR, 'reglages.json');
+const REGLAGES_DEFAUT = { coursesFrancaisesSeulement: true, partantsMinimum: 10 };
+
+function normaliserReglages(brut) {
+  const r = brut || {};
+  const min = Number(r.partantsMinimum);
+  return {
+    coursesFrancaisesSeulement:
+      r.coursesFrancaisesSeulement === undefined
+        ? REGLAGES_DEFAUT.coursesFrancaisesSeulement
+        : !!r.coursesFrancaisesSeulement,
+    partantsMinimum: Number.isFinite(min)
+      ? Math.min(24, Math.max(4, Math.round(min)))
+      : REGLAGES_DEFAUT.partantsMinimum,
+  };
+}
+
+function chargerReglages() {
+  try {
+    return normaliserReglages(JSON.parse(fs.readFileSync(CHEMIN_REGLAGES, 'utf8')));
+  } catch {
+    return { ...REGLAGES_DEFAUT };
+  }
+}
+
+function sauverReglages() {
+  try {
+    fs.writeFileSync(CHEMIN_REGLAGES, JSON.stringify(reglages, null, 2));
+  } catch (e) {
+    console.error('reglages non sauves :', e.message);
+  }
+}
+
+let reglages = chargerReglages();
+
+function lireCorps(req) {
+  return new Promise((resolve) => {
+    let brut = '';
+    req.on('data', (morceau) => {
+      brut += morceau;
+      if (brut.length > 20000) req.destroy();
+    });
+    req.on('end', () => resolve(brut));
+    req.on('error', () => resolve(brut));
+  });
+}
+
 let etat = {
   ok: false,
   date: null,
@@ -85,6 +133,9 @@ async function enSeries(items, limite, worker) {
 
 async function construireEtat(date) {
   const debut = Date.now();
+  // On fige les reglages du releve : si l'utilisateur les change pendant le releve,
+  // le resultat reste coherent avec ce qui est annonce.
+  const reglagesReleve = { ...reglages };
   const erreurs = [];
   const avertissements = [];
 
@@ -102,8 +153,9 @@ async function construireEtat(date) {
     avertissements.push('cotes Zeturf disponibles pour la journee en cours uniquement');
   }
 
+  const porteePays = reglagesReleve.coursesFrancaisesSeulement ? 'FRA' : null;
   const eligibles = prog.courses.filter(
-    (c) => c.pays === 'FRA' && c.partantsDeclares >= 10
+    (c) => (!porteePays || c.pays === porteePays) && c.partantsDeclares >= reglagesReleve.partantsMinimum
   );
   const coursesZeturf = zet ? zet.courses : [];
 
@@ -123,6 +175,13 @@ async function construireEtat(date) {
       cotesPmu = await pmu.rapportsSimpleGagnant(date, c.reunion, c.course);
     } catch (e) {
       erreurs.push(`cotes PMU R${c.reunion}C${c.course} : ${e.message}`);
+    }
+
+    let couplesPmu = {};
+    try {
+      couplesPmu = await pmu.rapportsCoupleGagnant(date, c.reunion, c.course);
+    } catch (e) {
+      erreurs.push(`couplé PMU R${c.reunion}C${c.course} : ${e.message}`);
     }
 
     let cotesZ = { ok: false, cotes: {} };
@@ -184,7 +243,7 @@ async function construireEtat(date) {
     }
 
     const runners = [...parNum.values()].sort((a, b) => a.num - b.num);
-    const selection = construireSelection(c.partantsDeclares, runners);
+    const selection = construireSelection(c.partantsDeclares, runners, reglagesReleve.partantsMinimum);
 
     const cleBase = `${date}|R${c.reunion}C${c.course}|${z ? z.slug : 'sans-zeturf'}`;
     for (const r of selection.runners) {
@@ -242,6 +301,7 @@ async function construireEtat(date) {
           }
         : null,
       raisonSansCotes,
+      couplesPmu,
       etatCourse,
       seuil: selection.seuil,
       huit: selection.huit,
@@ -256,14 +316,14 @@ async function construireEtat(date) {
   const courses = traitees.filter(Boolean).sort((a, b) => (a.heureDepart || 0) - (b.heureDepart || 0));
   const parHippodrome = new Map();
   for (const c of prog.courses) {
-    if (c.pays !== 'FRA') continue;
+    if (porteePays && c.pays !== porteePays) continue;
     const entree = parHippodrome.get(c.hippodrome) || {
       nom: c.hippodrome,
       coursesJour: 0,
       eligibles: 0,
     };
     entree.coursesJour += 1;
-    if (c.partantsDeclares >= 10) entree.eligibles += 1;
+    if (c.partantsDeclares >= reglagesReleve.partantsMinimum) entree.eligibles += 1;
     parHippodrome.set(c.hippodrome, entree);
   }
   const hippodromes = [...parHippodrome.values()].sort((a, b) => a.nom.localeCompare(b.nom));
@@ -287,6 +347,7 @@ async function construireEtat(date) {
       datesDisponibles: prog.datesDisponibles,
       hippodromes,
       zeturfCoursesListees: coursesZeturf.length,
+      reglages: reglagesReleve,
     },
     erreurs,
     avertissements,
@@ -382,6 +443,30 @@ const serveur = http.createServer(async (req, res) => {
       const corps = JSON.stringify({ ...etat, ageMs: Date.now() - dernierRefresh });
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(corps);
+      return;
+    }
+    if (url.pathname === '/api/reglages') {
+      if (req.method === 'POST') {
+        const brut = await lireCorps(req);
+        let recu = {};
+        try {
+          recu = JSON.parse(brut || '{}');
+        } catch {
+          recu = {};
+        }
+        reglages = normaliserReglages({ ...reglages, ...recu });
+        sauverReglages();
+        dernierRefresh = 0;
+        const relancer = () => rafraichir(true).catch(() => {});
+        // Si un releve tourne deja avec les anciens reglages, on en enchaine un second.
+        if (enCours) enCours.then(relancer, relancer);
+        else relancer();
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, reglages, genere: etat.genere }));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, reglages }));
       return;
     }
     if (url.pathname === '/api/health') {

@@ -6,6 +6,8 @@ en continu, sélection recalculée à chaque relevé.
 ## La règle appliquée
 
 - Courses françaises uniquement, à partir de 10 partants déclarés. En dessous, la course n'est pas proposée.
+  Ces deux réglages (pays, minimum de partants) se changent dans la fenêtre **Paramètres** de l'application et
+  sont enregistrés dans `data/reglages.json`.
 - 10 à 14 partants : 6 chevaux. 15 à 16 partants : 7 chevaux. 17 partants et plus : 8 chevaux.
 - Dans chaque course, on retient les 8 cotes les plus basses du champ, puis on joue les 6, 7 ou 8 plus basses
   parmi ces huit.
@@ -21,6 +23,7 @@ en continu, sélection recalculée à chaque relevé.
 | Programme, réunions, courses | API publique TurfInfo du PMU | `https://online.turfinfo.api.pmu.fr/rest/client/1/programme/{JJMMAAAA}` |
 | Partants, statuts, musique | API PMU | `/R{n}/C{n}/participants` |
 | Cotes PMU simple gagnant | API PMU | `/R{n}/C{n}/rapports/SIMPLE_GAGNANT` |
+| Cotes PMU couplé gagnant | API PMU | `/R{n}/C{n}/rapports/E_COUPLE_GAGNANT` (liste souvent partielle) |
 | Cotes Zeturf (SG, placé, ZEcouillon, ZEshow) | Page publique de la course sur zeturf.fr | bloc `cotesInfos` présent dans la page |
 
 Aucun compte, aucune clé, aucune session. On n'utilise que les pages publiques de Zeturf : l'endpoint interne

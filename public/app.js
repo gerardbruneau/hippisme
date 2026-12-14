@@ -140,6 +140,33 @@ function ligneRunner(runner, series) {
   </tr>`;
 }
 
+const REGLAGES_DEFAUT = { coursesFrancaisesSeulement: true, partantsMinimum: 10 };
+
+function reglages() {
+  const r = (etatCourant && etatCourant.resume && etatCourant.resume.reglages) || {};
+  return {
+    coursesFrancaisesSeulement:
+      r.coursesFrancaisesSeulement === undefined
+        ? REGLAGES_DEFAUT.coursesFrancaisesSeulement
+        : !!r.coursesFrancaisesSeulement,
+    partantsMinimum: Number.isFinite(r.partantsMinimum) ? r.partantsMinimum : REGLAGES_DEFAUT.partantsMinimum,
+  };
+}
+
+function libellePortee(r) {
+  return r.coursesFrancaisesSeulement ? 'courses françaises' : 'toutes les courses';
+}
+
+function combinaisons(n, k) {
+  if (k === 2) return (n * (n - 1)) / 2;
+  if (k === 3) return (n * (n - 1) * (n - 2)) / 6;
+  return 0;
+}
+
+function euros(valeur) {
+  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(valeur) + ' €';
+}
+
 function bandeauAJouer(course) {
   const detail = `${course.seuil.nb ? course.seuil.nb + ' chevaux' : 'on ne joue pas'} · ${course.partantsDeclares} partants`;
   if (!course.cotesOuvertes) {
@@ -149,12 +176,50 @@ function bandeauAJouer(course) {
       <span class="a-jouer-detail">${echappe(detail)}</span>
     </div>`;
   }
-  const numeros = course.retenus.length ? course.retenus.join(' - ') : 'aucun cheval';
+  const n = course.retenus.length;
+  const numeros = n ? course.retenus.join(' - ') : 'aucun cheval';
+  const jumele = combinaisons(n, 2);
+  const trio = combinaisons(n, 3);
   return `<div class="a-jouer">
       <span class="a-jouer-libelle">À jouer</span>
       <span class="a-jouer-numeros">${echappe(numeros)}</span>
       <span class="a-jouer-detail">${echappe(detail)}</span>
+      ${
+        n >= 2
+          ? `<div class="a-jouer-combinaisons">
+        <span>Jumelé gagnant : <strong>${jumele}</strong> combinaison${jumele > 1 ? 's' : ''}, <strong>${euros(
+              jumele
+            )}</strong> à 1 € la combinaison</span>
+        <span>Trio : <strong>${trio}</strong> combinaison${trio > 1 ? 's' : ''}, <strong>${euros(
+              trio
+            )}</strong> à 1 € la combinaison</span>
+      </div>`
+          : ''
+      }
     </div>`;
+}
+
+function couplesPmu(course) {
+  const retenus = new Set(course.retenus || []);
+  const couples = course.couplesPmu || {};
+  const lignes = [];
+  for (const [cle, rapport] of Object.entries(couples)) {
+    const [a, b] = cle.split('-').map(Number);
+    if (!retenus.has(a) || !retenus.has(b)) continue;
+    lignes.push({ cle: `${a}-${b}`, rapport });
+  }
+  if (!lignes.length) return '';
+  lignes.sort((x, y) => x.rapport - y.rapport);
+  const affichees = lignes.slice(0, 12);
+  const reste = lignes.length - affichees.length;
+  return `<div class="couples-pmu">
+    <span class="couples-pmu-titre">Repère PMU, couplé gagnant</span>
+    ${affichees
+      .map((l) => `<span class="couple">${l.cle} <strong>${formateCote(l.rapport)}</strong></span>`)
+      .join('<span class="couple-sep">·</span>')}
+    ${reste > 0 ? `<span class="couple">+ ${reste} autre${reste > 1 ? 's' : ''}</span>` : ''}
+    <span class="couples-pmu-note">cotes du PMU, pas de Zeturf</span>
+  </div>`;
 }
 
 function carteCourse(course) {
@@ -180,7 +245,9 @@ function carteCourse(course) {
         <span class="numero-course">R${course.reunion}C${course.course}</span>
         <h3>${echappe(course.hippodrome)} · ${echappe(course.libelle)}</h3>
         <span class="details-course">
-          ${heure(course.heureDepart, TZ_PARIS)} Paris · ${heure(course.heureDepart, TZ_MEXICO)} Mexico ·
+          ${heure(course.heureDepart, TZ_PARIS)} Paris · ${heure(course.heureDepart, TZ_MEXICO)} Mexico ·${
+            course.pays && course.pays !== 'FRA' ? ' ' + echappe(course.pays) + ' ·' : ''
+          }
           ${echappe(course.discipline)} ${course.distance ? course.distance + ' m' : ''} ·
           ${course.partantsDeclares} partants déclarés
         </span>
@@ -192,6 +259,7 @@ function carteCourse(course) {
       </div>
     </div>
     ${bandeauAJouer(course)}
+    ${couplesPmu(course)}
     <div class="tableau">
     <table>
       <thead>
@@ -251,7 +319,7 @@ function messageVide(etat) {
     if (info && jouables === 0) {
       return `<p class="vide"><strong>${echappe(hippo)}</strong> : ${info.coursesJour} course${
         info.coursesJour > 1 ? 's' : ''
-      } aujourd'hui, mais aucune avec 10 partants déclarés ou plus. Votre règle ne prévoit rien sur cet hippodrome.</p>`;
+      } aujourd'hui, mais aucune avec ${reglages().partantsMinimum} partants déclarés ou plus. Votre règle ne prévoit rien sur cet hippodrome.</p>`;
     }
     return `<p class="vide"><strong>${echappe(hippo)}</strong> : ${jouables} course${
       jouables > 1 ? 's' : ''
@@ -269,7 +337,7 @@ function rendre() {
 
   el.compteurs.innerHTML = [
     `<span class="pastille">Courses du jour <strong>${etat.resume?.coursesDuJour ?? 0}</strong></span>`,
-    `<span class="pastille">Éligibles (France, 10+) <strong>${etat.resume?.coursesEligibles ?? 0}</strong></span>`,
+    `<span class="pastille">Éligibles (${reglages().coursesFrancaisesSeulement ? 'France' : 'toutes'}, ${reglages().partantsMinimum}+) <strong>${etat.resume?.coursesEligibles ?? 0}</strong></span>`,
     `<span class="pastille">Cotes ouvertes <strong>${etat.resume?.coursesAvecCotes ?? 0}</strong></span>`,
     `<span class="pastille">Affichées <strong>${courses.length}</strong></span>`,
     `<span class="pastille">Relevé en <strong>${etat.dureeMs ? (etat.dureeMs / 1000).toFixed(1) + ' s' : '—'}</strong></span>`,
@@ -301,7 +369,7 @@ function rendre() {
   const hippoChoisi = el.filtreHippodrome.value;
   const info = hippoChoisi ? infoHippodrome(etat, hippoChoisi) : null;
   el.contexte.innerHTML = info
-    ? `<strong>${echappe(info.nom)}</strong> : ${info.coursesJour} course${info.coursesJour > 1 ? 's' : ''} aujourd'hui, ${info.eligibles} jouable${info.eligibles > 1 ? 's' : ''} (10 partants déclarés et plus) · ${courses.length} affichée${courses.length > 1 ? 's' : ''}`
+    ? `<strong>${echappe(info.nom)}</strong> : ${info.coursesJour} course${info.coursesJour > 1 ? 's' : ''} aujourd'hui, ${info.eligibles} jouable${info.eligibles > 1 ? 's' : ''} (${reglages().partantsMinimum} partants déclarés et plus) · ${courses.length} affichée${courses.length > 1 ? 's' : ''}`
     : '';
 
   const messages = [];
@@ -316,6 +384,12 @@ function rendre() {
       el.filtreEtat.value = 'toutes';
       rendre();
     });
+  }
+
+  const r = reglages();
+  const sousTitre = document.getElementById('sous-titre');
+  if (sousTitre) {
+    sousTitre.textContent = `Sélection selon les cotes Zeturf · ${libellePortee(r)} · ${r.partantsMinimum} partants et plus`;
   }
 
   el.dernierReleve.textContent = heureLongue(etat.genere);
@@ -353,6 +427,84 @@ function horloges() {
   el.horlogeMexico.textContent = fmt(TZ_MEXICO);
 }
 
+// Fenetre Parametres
+const modale = document.getElementById('modale');
+const boutonParametres = document.getElementById('bouton-parametres');
+const selectPartants = document.getElementById('reglage-partants');
+const messageReglage = document.getElementById('reglage-message');
+
+for (let n = 6; n <= 24; n += 1) {
+  const option = document.createElement('option');
+  option.value = String(n);
+  option.textContent = String(n);
+  selectPartants.appendChild(option);
+}
+
+function ouvrirParametres() {
+  const r = reglages();
+  document.getElementById('portee-francaises').checked = r.coursesFrancaisesSeulement;
+  document.getElementById('portee-toutes').checked = !r.coursesFrancaisesSeulement;
+  selectPartants.value = String(r.partantsMinimum);
+  messageReglage.hidden = true;
+  messageReglage.textContent = '';
+  modale.hidden = false;
+  document.getElementById('reglage-enregistrer').focus();
+}
+
+function fermerParametres() {
+  modale.hidden = true;
+}
+
+async function enregistrerReglages() {
+  const bouton = document.getElementById('reglage-enregistrer');
+  const voulu = {
+    coursesFrancaisesSeulement: document.getElementById('portee-francaises').checked,
+    partantsMinimum: Number(selectPartants.value),
+  };
+  bouton.disabled = true;
+  messageReglage.hidden = false;
+  messageReglage.textContent = 'Enregistrement, nouveau relevé en cours…';
+  try {
+    const reponse = await fetch('/api/reglages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(voulu),
+    });
+    const resultat = await reponse.json();
+    if (!resultat.ok) throw new Error('refusé par le serveur');
+    messageReglage.textContent = 'Réglages enregistrés. Nouveau relevé en cours…';
+    const limite = Date.now() + 40000;
+    while (Date.now() < limite) {
+      await new Promise((res) => setTimeout(res, 2000));
+      const etat = await fetch("/api/state", { cache: "no-store" }).then((reponse2) => reponse2.json());
+      const r2 = etat.resume && etat.resume.reglages;
+      if (r2 && r2.partantsMinimum === voulu.partantsMinimum && r2.coursesFrancaisesSeulement === voulu.coursesFrancaisesSeulement) {
+        etatCourant = etat;
+        rendre();
+        messageReglage.textContent = 'Réglages appliqués.';
+        bouton.disabled = false;
+        setTimeout(fermerParametres, 700);
+        return;
+      }
+    }
+    messageReglage.textContent = 'Réglages enregistrés. Le prochain relevé les appliquera dans un instant.';
+  } catch (e) {
+    messageReglage.textContent = `Enregistrement impossible : ${e.message}`;
+  } finally {
+    bouton.disabled = false;
+  }
+}
+
+boutonParametres.addEventListener('click', ouvrirParametres);
+document.getElementById('reglage-annuler').addEventListener('click', fermerParametres);
+document.getElementById('reglage-enregistrer').addEventListener('click', enregistrerReglages);
+modale.addEventListener('click', (evenement) => {
+  if (evenement.target === modale) fermerParametres();
+});
+document.addEventListener('keydown', (evenement) => {
+  if (evenement.key === 'Escape' && !modale.hidden) fermerParametres();
+});
+
 // Theme : clair par defaut, sombre si l'utilisateur l'a choisi
 const CLE_THEME = 'hippisme-theme';
 function appliquerTheme(sombre) {
@@ -384,6 +536,7 @@ if (hippoDemande) el.filtreHippodrome.dataset.demande = hippoDemande;
 
 horloges();
 setInterval(horloges, 1000);
+if (parametres.get('parametres') === '1') ouvrirParametres();
 setInterval(() => {
   if (etatCourant) {
     rendre();
