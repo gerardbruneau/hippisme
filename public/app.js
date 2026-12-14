@@ -773,9 +773,16 @@ if (boutonTestZeturf) {
     zone.textContent = 'Test de Zeturf en cours…';
     try {
       const r = await fetch('/api/zeturf-test', { cache: 'no-store' }).then((x) => x.json());
-      zone.textContent = r.statut
-        ? `Zeturf répond ${r.statut} en ${r.ms} ms à ${heure(Date.parse(r.heure), TZ_PARIS)} (heure de Paris).`
-        : `Zeturf ne répond pas : ${r.erreur || 'aucune réponse'} après ${r.ms} ms.`;
+      const morceaux = (r.resultats || []).map((t) => {
+        const forme = t.origine.replace('https://', '');
+        return t.statut
+          ? `${forme} : ${t.statut} en ${t.ms} ms (${t.octets} octets)`
+          : `${forme} : pas de réponse (${t.erreur || 'erreur'})`;
+      });
+      const fin = r.ok
+        ? `Zeturf répond, l'application utilise ${r.origineUtilisee.replace('https://', '')}.`
+        : "Aucune des deux formes ne répond : Zeturf est injoignable depuis cet ordinateur.";
+      zone.textContent = `${morceaux.join(' · ')} — ${fin} Test fait à ${heure(Date.parse(r.heure), TZ_PARIS)} (heure de Paris).`;
     } catch (e) {
       zone.textContent = `Test impossible : ${e.message}`;
     }

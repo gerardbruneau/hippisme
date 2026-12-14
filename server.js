@@ -9,7 +9,7 @@ const { rapprocherCourse, construireSelection } = require('./lib/selection');
 
 // Marque de version, affichee dans la page : permet de verifier d'un coup d'oeil
 // quelle version tourne sur la machine, sans ouvrir de fichier.
-const VERSION = '2026-12-14 09:00';
+const VERSION = '2026-12-14 09:05';
 
 const PORT = Number(process.env.PORT || 8099);
 const REFRESH_MS = Number(process.env.REFRESH_MS || 45000);
