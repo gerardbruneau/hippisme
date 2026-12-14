@@ -531,6 +531,8 @@ async function construireEtat(date) {
       course: c.course,
       hippodrome: c.hippodrome,
       libelle: c.libelle,
+      partants: c.partantsDeclares,
+      discipline: c.discipline,
       heureDepart: c.heureDepart,
       etatCourse,
       source: profil ? profil.source : sourceCotes,
