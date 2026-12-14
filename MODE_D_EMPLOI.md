@@ -9,11 +9,11 @@ Pour chaque course retenue, elle affiche tous les partants classés par cote cro
 gagnant), met en évidence les chevaux retenus, et rappelle le seuil appliqué. Par défaut : courses françaises de
 10 partants déclarés et plus. Ces deux réglages se changent dans la fenêtre **Paramètres** (voir plus bas).
 
-- 10 à 14 partants : 6 chevaux.
-- 15 à 16 partants : 7 chevaux.
-- 17 partants et plus : 8 chevaux.
-- Dans chaque course, les 8 cotes les plus basses sont retenues, puis on joue les 6, 7 ou 8 plus basses parmi
-  ces huit.
+- 10 partants ou moins : 5 chevaux, 10 € de couverture.
+- 11 à 14 partants : 6 chevaux, 15 € de couverture.
+- 15 partants et plus : 7 chevaux, 21 € de couverture.
+- Dans chaque course, les 7 cotes les plus basses sont retenues, puis on joue les 5, 6 ou 7 plus basses parmi
+  ces sept.
 - La cote qui décide est celle de Zeturf. La cote du PMU est affichée à côté, pour comparaison seulement.
 - Le nombre de partants peut changer jusqu'au départ : la sélection est recalculée à chaque relevé, et le
   seuil appliqué est écrit sur chaque course.
@@ -108,17 +108,22 @@ gris. Un cheval non partant apparaît estompé.
 
 Dans l'en-tête de chaque course, une pastille de couleur donne le profil de la course d'un coup d'œil, même
 course repliée. Elle répond à une seule question : si les deux favoris finissaient 1er et 2e, le couplé gagnant
-paierait-il assez pour couvrir le coût de la couverture complète de la sélection ?
+paierait-il assez pour couvrir le coût de sa sélection ?
 
 Le calcul :
 
 - rapport estimé = 0,47 x cote du favori x cote du deuxième favori, avec les cotes PMU du simple gagnant ; les deux
   favoris sont ceux de la règle, c'est-à-dire les deux cotes Zeturf les plus basses (les deux cotes PMU les plus
   basses quand Zeturf est injoignable et que la sélection se fait sur le PMU) ;
-- coût de la couverture complète : 15 € pour 6 chevaux, 21 € pour 7 chevaux, 28 € pour 8 chevaux, à 1 € par
-  combinaison de deux chevaux ;
+- coût de sa sélection : 10 € pour 5 chevaux, 15 € pour 6, 21 € pour 7, à 1 € par combinaison de deux
+  chevaux (il ne joue jamais 8 chevaux) ;
 - la pastille compare les deux : **rouge** quand le rapport attendu reste loin sous le coût (moins de 60 % du
   coût), **orange** quand il s'en approche (de 60 à 100 %), **vert** quand il l'atteint (100 % et plus).
+
+Une fois la course courue, la même zone donne le rapport réel du couplé gagnant : ce que Zeturf a payé, ce que le
+PMU a payé, pour 1 €, et si les deux favoris sont passés. Les rapports Zeturf de la course (simple gagnant, simple
+placé, jumelé gagnant, trio) s'affichent en plus, dans un bloc « Rapports Zeturf, pour 1 € », à côté de ceux du
+PMU. Ils sont lus sur la page publique de la course, sans compte, et jamais par l'API des cotes.
 
 Le coefficient 0,47 n'est pas une formule de manuel : il vient de 60 jours de courses, 1 339 courses du
 15 octobre au 13 décembre 2026. Sur les 174 courses où les deux favoris ont fini 1er et 2e, le rapport réel du
@@ -223,9 +228,9 @@ les courses affichées sont refaits avec les nouveaux réglages. Ils sont écrit
 du programme, donc ils restent en place au lancement suivant. **Annuler** ou la touche Échap referme sans rien
 changer.
 
-La fenêtre rappelle la règle des chevaux, qui ne change pas avec ces réglages : 10 à 14 partants donnent 6
-chevaux, 15 à 16 donnent 7 chevaux, 17 et plus donnent 8 chevaux. Le minimum de partants décide seulement si la
-course est retenue.
+La fenêtre rappelle la règle des chevaux, qui ne change pas avec ces réglages : 10 partants ou moins donnent 5
+chevaux, 11 à 14 en donnent 6, 15 et plus en donnent 7. Le minimum de partants décide seulement si la course est
+retenue.
 
 ## 9. Réglages d'affichage et d'exécution
 
