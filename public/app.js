@@ -195,12 +195,12 @@ function blocCombinaisons(course) {
   const jumele = combinaisons(n, 2);
   const trio = combinaisons(n, 3);
   return `<div class="combinaisons">
-      <span>Jumelé gagnant : <strong>${jumele}</strong> combinaison${jumele > 1 ? 's' : ''}, <strong>${euros(
-        jumele
-      )}</strong> à 1 € la combinaison</span>
-      <span>Trio : <strong>${trio}</strong> combinaison${trio > 1 ? 's' : ''}, <strong>${euros(
-        trio
-      )}</strong> à 1 € la combinaison</span>
+      <span><strong>Les 2 premiers, quel que soit l'ordre</strong> (jumelé gagnant) : ${jumele} combinaison${
+        jumele > 1 ? 's' : ''
+      }, <strong>${euros(jumele)}</strong> à 1 €</span>
+      <span><strong>Les 3 premiers, quel que soit l'ordre</strong> (trio) : ${trio} combinaison${
+        trio > 1 ? 's' : ''
+      }, <strong>${euros(trio)}</strong> à 1 €</span>
     </div>`;
 }
 
@@ -276,6 +276,7 @@ function blocArrivee(course) {
   const cinq = (a.arrivee || []).slice(0, 5);
   const gagnantOk = course.retenus.includes(cinq[0]);
   const coupleOk = cinq.length > 1 && course.retenus.includes(cinq[0]) && course.retenus.includes(cinq[1]);
+  const trioOk = cinq.length > 2 && coupleOk && course.retenus.includes(cinq[2]);
   const notes = [];
   if (a.nonPartants && a.nonPartants.length) notes.push(`Non-partant${a.nonPartants.length > 1 ? 's' : ''} : ${a.nonPartants.join(' - ')}`);
   if (a.disqualifies && a.disqualifies.length) notes.push(`Disqualifié${a.disqualifies.length > 1 ? 's' : ''} : ${a.disqualifies.join(' - ')}`);
@@ -283,11 +284,17 @@ function blocArrivee(course) {
   const rapports = Object.entries(a.rapports || {}).map(([type, lignes]) => {
     const texte = lignes
       .map((l) => {
-        if (l.rembourse) return `remboursé${l.euros != null ? ' (' + euros(l.euros) + ' pour 1 €)' : ''}`;
+        if (l.rembourse) {
+          return `<span class="rapport-valeur">remboursé${
+            l.euros != null ? ' (' + euros(l.euros) + ' pour 1 €)' : ''
+          }</span>`;
+        }
         const combi = l.combinaison ? `${l.combinaison} : ` : '';
         const montant = l.euros != null ? `<strong>${euros(l.euros)}</strong>` : 'non communiqué';
-        const nonPartant = /NP/.test(l.combinaison || '') ? ' <span class="rapport-note">(non-partant dans le couple)</span>' : '';
-        return `${combi}${montant}${nonPartant}`;
+        const nonPartant = /NP/.test(l.combinaison || '')
+          ? ' <span class="rapport-note">(non-partant)</span>'
+          : '';
+        return `<span class="rapport-valeur">${combi}${montant}${nonPartant}</span>`;
       })
       .join(' · ');
     return `<span class="rapport-ligne"><span class="rapport-type">${LIBELLES_PARI[type] || type}</span> ${texte}</span>`;
@@ -298,9 +305,11 @@ function blocArrivee(course) {
       <span class="arrivee-chevaux">${cinq
         .map((n, i) => `<span class="arrivee-place">${places[i]} <strong>${n}</strong></span>`)
         .join('')}</span>
-      <span class="arrivee-selection">Gagnant dans la sélection : <strong class="${gagnantOk ? 'oui' : 'non'}">${
+      <span class="arrivee-selection">Dans la sélection : gagnant <strong class="${gagnantOk ? 'oui' : 'non'}">${
         gagnantOk ? 'oui' : 'non'
-      }</strong> · Couplé : <strong class="${coupleOk ? 'oui' : 'non'}">${coupleOk ? 'oui' : 'non'}</strong></span>
+      }</strong> · les 2 premiers <strong class="${coupleOk ? 'oui' : 'non'}">${
+        coupleOk ? 'oui' : 'non'
+      }</strong> · les 3 premiers <strong class="${trioOk ? 'oui' : 'non'}">${trioOk ? 'oui' : 'non'}</strong></span>
       ${notes.length ? `<span class="arrivee-notes">${echappe(notes.join(' · '))}</span>` : ''}
     </div>
     ${

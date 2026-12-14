@@ -1132,6 +1132,10 @@ tr.retenu .num {
   color: var(--accent);
 }
 
+.rapport-valeur {
+  white-space: nowrap;
+}
+
 .rapport-note {
   font-size: 14px;
   font-weight: 700;
@@ -1151,6 +1155,8 @@ tr.retenu .num {
     font-size: 17px;
   }
   .rapport-type {
-    min-width: 128px;
+    display: block;
+    min-width: 0;
+    margin-bottom: 1px;
   }
 }
