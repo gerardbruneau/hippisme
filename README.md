@@ -31,6 +31,8 @@ en continu, sélection recalculée à chaque relevé.
 | Partants, statuts, musique | API PMU | `/R{n}/C{n}/participants` |
 | Cotes PMU simple gagnant | API PMU | `/R{n}/C{n}/rapports/SIMPLE_GAGNANT` |
 | Cotes PMU couplé gagnant | API PMU | `/R{n}/C{n}/rapports/E_COUPLE_GAGNANT` (liste souvent partielle) |
+| Arrivée officielle et incidents | API PMU | `/R{n}/C{n}` (forme avec barres obliques), champs `ordreArrivee` et `incidents` |
+| Rapports définitifs (simple, placé, couplé, trio) | API PMU | `/R{n}/C{n}/rapports-definitifs` — la forme collée `/R{n}C{n}` répond 420 |
 | Cotes Zeturf (SG, placé, ZEcouillon, ZEshow) | Page publique de la course sur zeturf.fr | bloc `cotesInfos` présent dans la page |
 | Programme Zeturf d'un jour passé | Page `https://www.zeturf.fr/fr/reunion-du-jour/{date}/R1-...` | liste les courses du jour, toutes réunions confondues |
 

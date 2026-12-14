@@ -362,6 +362,18 @@ async function construireEtat(date) {
       etatCourse = 'imminent';
     }
 
+    // Arrivee et rapports officiels : une seule fois, deux minutes apres le depart.
+    let arrivee = cache.arrivee || null;
+    if (!arrivee && c.heureDepart && maintenant0 > c.heureDepart + 2 * 60 * 1000) {
+      try {
+        arrivee = await pmu.arriveeEtRapports(date, c.reunion, c.course);
+        appels.pmu += 2;
+        cache.arrivee = arrivee;
+      } catch (e) {
+        erreurs.push(`arrivée PMU R${c.reunion}C${c.course} : ${e.message}`);
+      }
+    }
+
     cacheCourses.set(cle, cache);
 
     return {
@@ -381,6 +393,7 @@ async function construireEtat(date) {
         : null,
       raisonSansCotes,
       couplesPmu,
+      arrivee,
       etatCourse,
       seuil: selection.seuil,
       huit: selection.huit,

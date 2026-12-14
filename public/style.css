@@ -1019,3 +1019,138 @@ tr.retenu .num {
 .message.jour-passe strong {
   color: var(--or);
 }
+
+/* Arrivee et rapports d'une course courue */
+.arrivee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 20px;
+  padding: 13px 18px;
+  background: var(--fond-2);
+  border-bottom: 2px solid var(--bord-fort);
+  color: var(--texte);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.arrivee-titre {
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--texte-2);
+}
+
+.arrivee-chevaux {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.arrivee-place {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--texte-2);
+}
+
+.arrivee-place strong {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--texte);
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.arrivee-selection {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.arrivee-selection .oui {
+  color: var(--vert);
+  font-weight: 800;
+}
+
+.arrivee-selection .non {
+  color: var(--rouge);
+  font-weight: 800;
+}
+
+.arrivee-notes {
+  flex-basis: 100%;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--rouge);
+}
+
+.badge.arrivee-badge {
+  background: var(--texte);
+  color: var(--fond);
+  border-color: var(--texte);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rapports {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 0;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--bord);
+  background: var(--carte);
+  font-size: 16px;
+  color: var(--texte);
+}
+
+.rapports-titre {
+  flex-basis: 100%;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--texte-2);
+}
+
+.rapport-ligne {
+  flex-basis: 100%;
+  font-weight: 600;
+  padding: 2px 0;
+}
+
+.rapport-type {
+  display: inline-block;
+  min-width: 150px;
+  font-weight: 800;
+  color: var(--texte);
+}
+
+.rapport-ligne strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.rapport-note {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--texte-2);
+}
+
+@media (max-width: 640px) {
+  .arrivee,
+  .rapports {
+    padding: 11px 14px;
+    font-size: 15px;
+  }
+  .arrivee-place strong {
+    font-size: 21px;
+  }
+  .rapport-ligne strong {
+    font-size: 17px;
+  }
+  .rapport-type {
+    min-width: 128px;
+  }
+}

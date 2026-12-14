@@ -115,6 +115,19 @@ Le sélecteur JOUR propose les 14 derniers jours en plus d'aujourd'hui. Sur une 
 - si la page d'une course n'existe plus chez Zeturf, la course s'affiche avec la mention correspondante et sans
   sélection, plutôt qu'avec une sélection inventée.
 
+Une fois la course courue, l'en-tête affiche aussi le début de l'arrivée (par exemple « Arrivée 1 - 14 - 6 »), et
+la course dépliée montre :
+
+- l'**arrivée officielle** des cinq premiers en gros caractères, avec les non-partants et les disqualifiés écrits
+  en rouge juste en dessous ;
+- si le gagnant et le couplé gagnant étaient dans la sélection ;
+- les **rapports PMU pour 1 €** : simple gagnant, simple placé, couplé gagnant, couplé placé et trio. Les
+  remboursements sont écrits « remboursé », et un non-partant dans un couple est signalé. Si le PMU ne donne pas
+  un rapport, c'est écrit « non communiqué » : rien n'est inventé.
+
+Les rapports viennent du PMU, pas de Zeturf : Zeturf ne publie pas les gains des courses passées dans ses pages
+publiques.
+
 La profondeur d'archive est une constante du serveur (`JOURS_PASSES`, 14 par défaut) : la mettre à 30 ou 60
 suffit à remonter plus loin.
 

@@ -257,6 +257,62 @@ function basculerCourse(carte) {
   } catch {}
 }
 
+function euros(valeur) {
+  return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valeur) + ' €';
+}
+
+const LIBELLES_PARI = {
+  SIMPLE_GAGNANT: 'Simple gagnant',
+  SIMPLE_PLACE: 'Simple placé',
+  COUPLE_GAGNANT: 'Couplé gagnant',
+  COUPLE_PLACE: 'Couplé placé',
+  TRIO: 'Trio',
+};
+
+function blocArrivee(course) {
+  const a = course.arrivee;
+  if (!a) return '';
+  const places = ['1er', '2e', '3e', '4e', '5e'];
+  const cinq = (a.arrivee || []).slice(0, 5);
+  const gagnantOk = course.retenus.includes(cinq[0]);
+  const coupleOk = cinq.length > 1 && course.retenus.includes(cinq[0]) && course.retenus.includes(cinq[1]);
+  const notes = [];
+  if (a.nonPartants && a.nonPartants.length) notes.push(`Non-partant${a.nonPartants.length > 1 ? 's' : ''} : ${a.nonPartants.join(' - ')}`);
+  if (a.disqualifies && a.disqualifies.length) notes.push(`Disqualifié${a.disqualifies.length > 1 ? 's' : ''} : ${a.disqualifies.join(' - ')}`);
+
+  const rapports = Object.entries(a.rapports || {}).map(([type, lignes]) => {
+    const texte = lignes
+      .map((l) => {
+        if (l.rembourse) return `remboursé${l.euros != null ? ' (' + euros(l.euros) + ' pour 1 €)' : ''}`;
+        const combi = l.combinaison ? `${l.combinaison} : ` : '';
+        const montant = l.euros != null ? `<strong>${euros(l.euros)}</strong>` : 'non communiqué';
+        const nonPartant = /NP/.test(l.combinaison || '') ? ' <span class="rapport-note">(non-partant dans le couple)</span>' : '';
+        return `${combi}${montant}${nonPartant}`;
+      })
+      .join(' · ');
+    return `<span class="rapport-ligne"><span class="rapport-type">${LIBELLES_PARI[type] || type}</span> ${texte}</span>`;
+  });
+
+  return `<div class="arrivee">
+      <span class="arrivee-titre">Arrivée${a.definitive ? ' officielle' : ''}</span>
+      <span class="arrivee-chevaux">${cinq
+        .map((n, i) => `<span class="arrivee-place">${places[i]} <strong>${n}</strong></span>`)
+        .join('')}</span>
+      <span class="arrivee-selection">Gagnant dans la sélection : <strong class="${gagnantOk ? 'oui' : 'non'}">${
+        gagnantOk ? 'oui' : 'non'
+      }</strong> · Couplé : <strong class="${coupleOk ? 'oui' : 'non'}">${coupleOk ? 'oui' : 'non'}</strong></span>
+      ${notes.length ? `<span class="arrivee-notes">${echappe(notes.join(' · '))}</span>` : ''}
+    </div>
+    ${
+      rapports.length
+        ? `<div class="rapports">
+      <span class="rapports-titre">Rapports PMU, pour 1 €</span>
+      ${rapports.join('')}
+    </div>`
+        : `<div class="rapports"><span class="rapports-titre">Rapports PMU</span><span class="rapport-ligne">Rapports pas encore publiés pour cette course.</span></div>`
+    }`;
+}
+
 function carteCourse(course, passe) {
   const lignes = course.runners
     .map((r) => ligneRunner(r, course.series ? course.series[r.num] : null))
@@ -297,11 +353,17 @@ function carteCourse(course, passe) {
           course.retenus.length ? course.retenus.length + ' chevaux' : 'pas de sélection'
         }</span>
         <span class="compte-a-rebours">${compteARebours(course.heureDepart, passe)}</span>
+        ${
+          course.arrivee && course.arrivee.arrivee && course.arrivee.arrivee.length
+            ? `<span class="badge arrivee-badge">Arrivée ${course.arrivee.arrivee.slice(0, 3).join(' - ')}</span>`
+            : ''
+        }
       </div>
       ${ligneAJouer(course)}
       <span class="bascule">${ouvert ? 'Replier' : 'Déplier'}</span>
     </button>
     <div class="carte-corps">
+    ${blocArrivee(course)}
     ${blocCombinaisons(course)}
     ${couplesPmu(course)}
     <div class="tableau">
