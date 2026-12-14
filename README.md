@@ -55,6 +55,12 @@ Variables d'environnement :
 | `REFRESH_MS` | 45000 | Intervalle de relevé côté serveur |
 | `CONCURRENCE` | 4 | Requêtes simultanées vers les deux sites |
 
+## Sélection à l'écran
+
+Chaque course affiche un bandeau « À jouer » avec les numéros retenus, le nombre de chevaux et le nombre de
+partants. Le sélecteur d'hippodrome liste tous les hippodromes français du jour avec leur nombre de courses
+jouables, et le serveur renvoie ce résumé dans `resume.hippodromes`.
+
 ## Fonctionnement
 
 1. Le serveur lit le programme PMU du jour, garde les courses françaises de 10 partants déclarés et plus.

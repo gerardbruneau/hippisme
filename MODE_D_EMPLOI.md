@@ -49,10 +49,17 @@ secondes. Le bouton « Rafraîchir maintenant » force un relevé immédiat.
   sont ouvertes, nombre de courses affichées.
 - Le choix du jour : aujourd'hui par défaut, ou les jours suivants publiés par le PMU. Les jours suivants
   affichent le programme et les partants, sans cotes : elles n'ouvrent que le jour de la course.
+- Le choix de l'hippodrome : la liste donne tous les hippodromes français du jour avec le nombre de courses
+  jouables, par exemple « CHANTILLY (8 jouables) ». Une ligne de contexte rappelle ensuite combien de courses
+  l'hippodrome compte ce jour-là et combien sont affichées. Si rien ne correspond, l'application l'écrit et
+  propose de voir toutes les courses jouables de cet hippodrome.
 - Le filtre : « À venir et cotes ouvertes » par défaut, « Toutes les courses éligibles » pour revoir la
   journée, ou un hippodrome précis.
 - Chaque course : hippodrome, numéro, nom du prix, heure de départ à Paris et à Mexico, discipline, distance,
   nombre de partants déclarés, seuil appliqué, compte à rebours et état des cotes.
+
+En haut de chaque course, une ligne **À jouer** donne directement les numéros à jouer, en gros caractères, avec
+le nombre de chevaux et le nombre de partants à côté.
 
 Dans le tableau :
 
