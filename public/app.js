@@ -201,7 +201,7 @@ function blocCombinaisons(course) {
       <span><strong>Les 3 premiers, quel que soit l'ordre</strong> (trio) : ${trio} combinaison${
         trio > 1 ? 's' : ''
       } · couverture <strong>${trio} €</strong> · rentable si le rapport dépasse <strong>${trio} €</strong></span>
-      <span class="combinaisons-moyenne">Moyenne sur 14 jours (406 courses) : il faudrait en moyenne 25 € en couplé gagnant, 20 € en couplé placé et 68 € en trio pour couvrir la mise.</span>
+      <span class="combinaisons-moyenne">Moyenne sur 14 jours (406 courses) : il faudrait en moyenne 25 € en couplé gagnant et 68 € en trio pour couvrir la mise.</span>
     </div>`;
 }
 
@@ -481,7 +481,7 @@ function rendre() {
     `<span class="pastille">Retenues par les filtres (${reglages().coursesFrancaisesSeulement ? 'France' : 'toutes'}, ${reglages().partantsMinimum}+) <strong>${etat.resume?.coursesEligibles ?? 0}</strong></span>`,
     `<span class="pastille">Cotes ouvertes <strong>${etat.resume?.coursesAvecCotes ?? 0}</strong></span>`,
     `<span class="pastille">Affichées <strong>${courses.length}</strong></span>`,
-    `<span class="pastille">Relevé en <strong>${etat.dureeMs ? (etat.dureeMs / 1000).toFixed(1) + ' s' : '—'}</strong></span>`,
+    `<span class="pastille">Relevé PMU/Zeturf en <strong>${etat.dureeMs ? (etat.dureeMs / 1000).toFixed(1) + ' s' : '—'}</strong></span>`,
   ].join('');
 
   const dates = (etat.resume && etat.resume.datesDisponibles) || [];
@@ -751,8 +751,35 @@ if (parametres.get('date')) dateAffichee = parametres.get('date');
 const hippoDemande = parametres.get('hippodrome');
 if (hippoDemande) el.filtreHippodrome.dataset.demande = hippoDemande;
 
+// Le selecteur de jour est rempli tout de suite, sans attendre le premier releve :
+// sinon il s'affiche vide pendant le chargement d'une journee passee.
+function remplirJourProvisoire() {
+  const aujourdhui = new Intl.DateTimeFormat('fr-CA', {
+    timeZone: TZ_PARIS,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const base = new Date(aujourdhui + 'T12:00:00Z');
+  const passes = [];
+  for (let i = 1; i <= 14; i += 1) {
+    passes.push(new Date(base.getTime() - i * 24 * 3600 * 1000).toISOString().slice(0, 10));
+  }
+  passes.reverse();
+  const choisi = dateAffichee || aujourdhui;
+  const libelle = (d) =>
+    new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ_PARIS }).format(
+      new Date(d + 'T12:00:00')
+    );
+  const option = (d) => `<option value="${d}"${d === choisi ? ' selected' : ''}>${libelle(d)}</option>`;
+  el.filtreDate.innerHTML =
+    `<optgroup label="Jours passés (cotes figées)">${passes.map(option).join('')}</optgroup>` +
+    `<optgroup label="Aujourd'hui et à venir">${option(aujourdhui)}</optgroup>`;
+}
+
 horloges();
 setInterval(horloges, 1000);
+remplirJourProvisoire();
 if (parametres.get('parametres') === '1') ouvrirParametres();
 setInterval(() => {
   if (etatCourant) {
