@@ -42,6 +42,23 @@
           <span>Hippodrome</span>
           <select id="filtre-hippodrome"><option value="">Tous</option></select>
         </label>
+        <div class="champ filtre-couleurs" id="filtre-couleurs">
+          <span>Pastille</span>
+          <div class="filtre-couleurs-liste">
+            <label class="filtre-couleur vert" title="Rapport attendu au niveau du coût de la couverture">
+              <input type="checkbox" value="vert" checked />
+              <span>Vert (<strong data-compte="vert">0</strong>)</span>
+            </label>
+            <label class="filtre-couleur orange" title="Rapport attendu proche du coût de la couverture">
+              <input type="checkbox" value="orange" checked />
+              <span>Orange (<strong data-compte="orange">0</strong>)</span>
+            </label>
+            <label class="filtre-couleur rouge" title="Rapport attendu loin sous le coût de la couverture">
+              <input type="checkbox" value="rouge" checked />
+              <span>Rouge (<strong data-compte="rouge">0</strong>)</span>
+            </label>
+          </div>
+        </div>
         <button id="bouton-refresh" type="button">Rafraîchir maintenant</button>
         <button id="bouton-test-zeturf" class="secondaire" type="button">Tester Zeturf</button>
         <button id="bouton-parametres" class="secondaire" type="button">Paramètres</button>
