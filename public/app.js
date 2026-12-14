@@ -176,9 +176,9 @@ function combinaisons(n, k) {
 // 0,47 mesure sur 60 jours), et on le compare au cout de la couverture complete.
 
 const PROFILS_MESURES = {
-  rouge: { gagnant: 71, rendu: 78, courses: 1051 },
-  orange: { gagnant: 51, rendu: 74, courses: 269 },
-  vert: { gagnant: 47, rendu: 66, courses: 19 },
+  rouge: { gagnant: 71, rendu: 81, courses: 988 },
+  orange: { gagnant: 55, rendu: 82, courses: 322 },
+  vert: { gagnant: 62, rendu: 93, courses: 29 },
 };
 
 const LIBELLE_RAPPORT = {
@@ -188,9 +188,9 @@ const LIBELLE_RAPPORT = {
 };
 
 const SENS_RAPPORT = {
-  rouge: 'le rapport attendu reste loin sous le coût de la couverture complète',
-  orange: 'le rapport attendu approche le coût de la couverture complète',
-  vert: 'le rapport attendu atteint le coût de la couverture complète',
+  rouge: 'le rapport attendu reste loin sous le coût de sa sélection',
+  orange: 'le rapport attendu approche le coût de sa sélection',
+  vert: 'le rapport attendu atteint le coût de sa sélection',
 };
 
 function eurosArrondis(valeur) {
@@ -218,6 +218,41 @@ function pastilleRapport(course) {
       </span>`;
 }
 
+// Le rapport réel du couplé gagnant, chez Zeturf et au PMU, quand la course est courue :
+// c'est ce qui permet de comparer l'estimation aux deux opérateurs.
+function reelCouple(course) {
+  const a = course.arrivee && course.arrivee.arrivee;
+  if (!a || a.length < 2) return null;
+  const z = ((course.rapportsZeturf || {}).COUPLE_GAGNANT || [])[0];
+  const pmu = ((course.arrivee.rapports || {}).COUPLE_GAGNANT || []).find(
+    (l) => !l.rembourse && l.euros != null
+  );
+  if (!z && !pmu) return null;
+  return { paire: `${a[0]}-${a[1]}`, zeturf: z ? z.euros : null, pmu: pmu ? pmu.euros : null };
+}
+
+function ligneRapportReel(course, p) {
+  const r = reelCouple(course);
+  if (!r) return '';
+  const morceaux = [];
+  if (r.zeturf != null) morceaux.push(`<strong>${euros(r.zeturf)}</strong> chez Zeturf`);
+  if (r.pmu != null) morceaux.push(`<strong>${euros(r.pmu)}</strong> au PMU`);
+  let sens = '';
+  if (r.zeturf != null && r.pmu != null) {
+    sens =
+      r.zeturf > r.pmu
+        ? 'Zeturf a payé plus que le PMU.'
+        : r.zeturf < r.pmu
+        ? 'Le PMU a payé plus que Zeturf.'
+        : 'Les deux ont payé la même chose.';
+  }
+  const favoris = (p && p.favoris) || [];
+  const passes = favoris.length === 2 && favoris.every((f) => r.paire.split('-').includes(String(f.num)));
+  return `<p class="bloc-rapport-reel">Couplé gagnant ${r.paire}, rapport réel pour 1 € : ${morceaux.join(
+    ' · '
+  )}. ${sens} ${passes ? 'Les deux favoris sont passés.' : 'Les deux favoris ne sont pas passés.'}</p>`;
+}
+
 // Le detail, sous la pastille : ce que la couleur veut dire, puis les chiffres
 // mesures sur 60 jours pour ce profil.
 function blocRapport(course) {
@@ -233,7 +268,8 @@ function blocRapport(course) {
   )}</strong> pour <strong>${eurosArrondis(p.cout)}</strong> misés.</p>
       <p>Sur 60 jours, ce profil de course a été gagnant <strong>${mesure.gagnant} fois sur 100</strong> et a rendu <strong>${
     mesure.rendu
-  } € pour 100 €</strong> misés (${mesure.courses} courses, mesuré avec les deux favoris du PMU).</p>
+  } € pour 100 €</strong> misés (${mesure.courses} courses, 5, 6 ou 7 chevaux, rapports du PMU).</p>
+      ${ligneRapportReel(course, p)}
     </div>`;
 }
 
@@ -405,7 +441,29 @@ function blocArrivee(course) {
       ${rapports.join('')}
     </div>`
         : `<div class="rapports"><span class="rapports-titre">Rapports PMU</span><span class="rapport-ligne">Rapports pas encore publiés pour cette course.</span></div>`
-    }`;
+    }
+    ${blocRapportsZeturf(course)}`;
+}
+
+// Les rapports Zeturf de la course courue, à côté de ceux du PMU : même base, pour 1 €.
+function blocRapportsZeturf(course) {
+  const z = course.rapportsZeturf;
+  if (!z || !Object.keys(z).length) return '';
+  const lignes = Object.entries(z).map(([type, liste]) => {
+    const texte = liste
+      .map(
+        (l) =>
+          `<span class="rapport-valeur">${l.combinaison ? l.combinaison + ' : ' : ''}<strong>${euros(
+            l.euros
+          )}</strong></span>`
+      )
+      .join(' · ');
+    return `<span class="rapport-ligne"><span class="rapport-type">${LIBELLES_PARI[type] || type}</span> ${texte}</span>`;
+  });
+  return `<div class="rapports rapports-zeturf">
+      <span class="rapports-titre">Rapports Zeturf, pour 1 €</span>
+      ${lignes.join('')}
+    </div>`;
 }
 
 // Ligne de diagnostic : d'ou vient la cote Zeturf de cette course, et a quelle heure
@@ -433,7 +491,7 @@ function carteCourse(course, passe) {
     .join('');
 
   const retenus = course.retenus.length ? course.retenus.join(' · ') : 'aucun (cotes pas encore ouvertes)';
-  const huit = course.huit.length ? course.huit.join(' · ') : '—';
+  const sept = course.sept.length ? course.sept.join(' · ') : '—';
   const lien = course.zeturf
     ? `<a href="${echappe(course.zeturf.url)}" target="_blank" rel="noreferrer">Voir la course sur Zeturf</a>`
     : '<span>Course Zeturf non rapprochée</span>';
@@ -505,7 +563,7 @@ function carteCourse(course, passe) {
       <span>Seuil appliqué : <strong>${echappe(course.seuil.libelle)}</strong></span>
       ${
         course.cotesOuvertes
-          ? `<span>Les 8 plus basses : <strong>${echappe(huit)}</strong></span>
+          ? `<span>Les 7 plus basses : <strong>${echappe(sept)}</strong></span>
       <span>Retenus (${course.retenus.length}) : <strong>${echappe(retenus)}</strong></span>
       <span>${echappe(nbCotes)}${fraicheur ? ' · ' + echappe(fraicheur) : ''}</span>`
           : course.cotesOuvertes
@@ -728,7 +786,7 @@ function rendre() {
     messages.push(
       `<div class="message cotes-pmu"><strong>Cotes PMU — Zeturf injoignable.</strong> ${echappe(
         combien
-      )} ${echappe(detailListe)} La règle ne change pas : les 8 cotes les plus basses, puis 6, 7 ou 8 chevaux selon le nombre de partants. ${quand} Le bouton « Tester Zeturf » ci-dessus donne le code de réponse exact.</div>`
+      )} ${echappe(detailListe)} La règle ne change pas : les 7 cotes les plus basses, puis 6 ou 7 chevaux selon le nombre de partants. ${quand} Le bouton « Tester Zeturf » ci-dessus donne le code de réponse exact.</div>`
     );
   } else if (etat.resume && etat.resume.zeturfOk === false) {
     messages.push(
