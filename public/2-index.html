@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="only light" />
+    <title>Hippisme — sélection du jour</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="entete">
+      <div class="titre">
+        <h1>Hippisme</h1>
+        <p class="sous-titre" id="sous-titre">Sélection selon les cotes Zeturf · courses françaises · 10 partants et plus</p>
+        <p class="jour" id="date-jour"></p>
+        <p class="version" id="version">version —</p>
+      </div>
+      <div class="horloges">
+        <div><span class="etiquette">Paris</span><strong id="horloge-paris">--:--</strong></div>
+        <div><span class="etiquette">Mexico</span><strong id="horloge-mexico">--:--</strong></div>
+        <div><span class="etiquette">Relevé</span><strong id="dernier-releve">—</strong></div>
+      </div>
+    </header>
+
+    <section class="bandeau">
+      <div class="compteurs" id="compteurs"></div>
+      <div class="actions">
+        <label class="champ">
+          <span>Jour</span>
+          <select id="filtre-date"></select>
+        </label>
+        <label class="champ large">
+          <span>Filtre</span>
+          <select id="filtre-etat">
+            <option value="a_venir">À venir et cotes ouvertes</option>
+            <option value="toutes">Toutes les courses éligibles</option>
+            <option value="cotes">Cotes ouvertes seulement</option>
+            <option value="parties">Courses parties</option>
+          </select>
+        </label>
+        <label class="champ">
+          <span>Hippodrome</span>
+          <select id="filtre-hippodrome"><option value="">Tous</option></select>
+        </label>
+        <button id="bouton-refresh" type="button">Rafraîchir maintenant</button>
+        <button id="bouton-test-zeturf" class="secondaire" type="button">Tester Zeturf</button>
+        <button id="bouton-parametres" class="secondaire" type="button">Paramètres</button>
+        <button id="bouton-theme" class="secondaire" type="button">Passer en thème sombre</button>
+      </div>
+    </section>
+
+    <p id="contexte-hippodrome" class="contexte"></p>
+    <p id="resultat-test-zeturf" class="resultat-test" hidden></p>
+
+    <section class="legende-rapport" aria-labelledby="legende-rapport-titre">
+      <h2 id="legende-rapport-titre">La pastille de chaque course</h2>
+      <p class="legende-intro">
+        Elle compare le rapport estimé du couplé gagnant, si les deux favoris passent, au coût de la couverture
+        complète de la sélection (15, 21 ou 28 € selon le nombre de chevaux joués).
+      </p>
+      <p class="legende-note">
+        Le rapport estimé se calcule sur les cotes PMU des deux favoris. Sur les 174 courses des 60 derniers jours où les
+        deux favoris ont fini 1er et 2e, il se trompe de 12 % en médiane et de 18 % en moyenne.
+      </p>
+      <ul>
+        <li>
+          <span class="pastille-rapport rouge"><span class="pastille-libelle">loin du coût</span></span>
+          <span>Rouge : le rapport attendu reste loin sous le coût de la couverture.</span>
+        </li>
+        <li>
+          <span class="pastille-rapport orange"><span class="pastille-libelle">proche du coût</span></span>
+          <span>Orange : le rapport attendu approche le coût de la couverture.</span>
+        </li>
+        <li>
+          <span class="pastille-rapport vert"><span class="pastille-libelle">au niveau du coût</span></span>
+          <span>Vert : le rapport attendu atteint le coût de la couverture.</span>
+        </li>
+      </ul>
+      <p class="legende-avertissement">
+        Le vert ne veut pas dire que la course est gagnante : il dit seulement que le rapport attendu couvre la mise.
+        Sur les 60 derniers jours, aucune des trois couleurs n'a rendu 100 € pour 100 € misés.
+      </p>
+    </section>
+
+    <div id="messages" class="messages"></div>
+
+    <div id="progression" class="progression" hidden>
+      <p class="progression-texte" id="progression-texte">Chargement des courses…</p>
+      <div class="progression-fond"><div class="progression-barre" id="progression-barre"></div></div>
+    </div>
+
+    <main id="courses" class="courses"></main>
+
+    <footer class="pied">
+      <div class="regle">
+        <h2>La règle appliquée</h2>
+        <ul>
+          <li>
+            Pays et nombre minimum de partants : réglables dans le bouton « Paramètres » (par défaut, courses
+            françaises et 10 partants déclarés et plus).
+          </li>
+          <li>10 à 14 partants : 6 chevaux. 15 à 16 partants : 7 chevaux. 17 partants et plus : 8 chevaux.</li>
+          <li>
+            Dans chaque course, on retient les 8 cotes les plus basses du champ, puis on joue les 6, 7 ou 8 plus
+            basses parmi ces huit.
+          </li>
+          <li>
+            La cote qui décide est celle de Zeturf (simple gagnant). La cote du PMU est affichée à côté pour
+            comparaison, elle n'entre pas dans la règle.
+          </li>
+          <li>
+            Le nombre de partants peut changer jusqu'au départ : la sélection est recalculée à chaque relevé, et le
+            seuil appliqué est affiché sur chaque course.
+          </li>
+        </ul>
+      </div>
+      <div class="sources">
+        <h2>Sources</h2>
+        <p>
+          Programme, partants et cotes PMU : API publique TurfInfo du PMU. Cotes Zeturf (SG, placé, ZEcouillon,
+          ZEshow) : page publique de chaque course sur zeturf.fr. Relevé toutes les 45 secondes, page rafraîchie
+          toutes les 30 secondes. Les cotes sont mutuelles et bougent jusqu'au départ.
+        </p>
+      </div>
+    </footer>
+
+    <div id="modale" class="voile" hidden>
+      <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-modale">
+        <h2 id="titre-modale">Paramètres</h2>
+        <p class="fenetre-intro">
+          Ces réglages sont gardés d'un lancement à l'autre. Ils changent les compteurs et les courses retenues.
+        </p>
+
+        <fieldset class="reglage">
+          <legend>Quelles courses prendre</legend>
+          <label class="choix">
+            <input type="radio" name="portee" value="francaises" id="portee-francaises" />
+            <span>Courses françaises seulement</span>
+          </label>
+          <label class="choix">
+            <input type="radio" name="portee" value="toutes" id="portee-toutes" />
+            <span>Toutes les courses, étrangères comprises</span>
+          </label>
+        </fieldset>
+
+        <fieldset class="reglage">
+          <legend>Nombre minimum de partants</legend>
+          <div class="ligne-seuil">
+            <select id="reglage-partants"></select>
+            <span>partants déclarés et plus</span>
+          </div>
+        </fieldset>
+
+        <div class="rappel">
+          <h3>La règle des chevaux à jouer ne change pas</h3>
+          <ul>
+            <li>10 à 14 partants : 6 chevaux.</li>
+            <li>15 à 16 partants : 7 chevaux.</li>
+            <li>17 partants et plus : 8 chevaux.</li>
+            <li>On retient les 8 cotes Zeturf les plus basses, puis on joue les 6, 7 ou 8 plus basses parmi ces huit.</li>
+          </ul>
+          <p class="rappel-note">
+            Le minimum de partants décide seulement si la course est retenue. Il ne change pas la règle des 6, 7 ou 8
+            chevaux.
+          </p>
+        </div>
+
+        <div class="fenetre-actions">
+          <button id="reglage-enregistrer" type="button">Enregistrer</button>
+          <button id="reglage-annuler" class="secondaire" type="button">Annuler</button>
+        </div>
+        <p id="reglage-message" class="reglage-message" hidden></p>
+      </div>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

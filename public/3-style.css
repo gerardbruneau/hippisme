@@ -1,0 +1,1425 @@
+/* Thème clair par défaut, contraste élevé, texte large.
+   Le mode sombre s'active avec la classe .sombre sur <body>. */
+
+:root {
+  --fond: #ffffff;
+  --fond-2: #f2f5f8;
+  --carte: #ffffff;
+  --carte-entete: #eaf1f6;
+  --bord: #b9c8d6;
+  --bord-fort: #7c93a8;
+  --texte: #0d1b26;
+  --texte-2: #3f5567;
+  --accent: #0a6b60;
+  --accent-clair: #e2f4f1;
+  --rouge: #b3261e;
+  --vert: #16643a;
+  --or: #8a5a00;
+}
+
+body.sombre {
+  --fond: #0a1420;
+  --fond-2: #0f1e2e;
+  --carte: #122436;
+  --carte-entete: #16304a;
+  --bord: #2c4d6b;
+  --bord-fort: #4d7799;
+  --texte: #f2f7fb;
+  --texte-2: #b7cbdc;
+  --accent: #46e0cf;
+  --accent-clair: #123a3c;
+  --rouge: #ff8f85;
+  --vert: #7ee2a8;
+  --or: #f2c14e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--fond);
+  color-scheme: only light;
+}
+
+body.sombre {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  padding: 0 0 44px;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 700;
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 22px 28px 16px;
+  border-bottom: 3px solid var(--accent);
+  background: var(--carte);
+}
+
+.titre h1 {
+  font-size: 28px;
+  letter-spacing: 0.3px;
+  color: var(--accent);
+}
+
+.sous-titre {
+  margin: 5px 0 0;
+  color: var(--texte-2);
+  font-size: 14px;
+}
+
+.jour {
+  margin: 5px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texte);
+  text-transform: capitalize;
+}
+
+.horloges {
+  display: flex;
+  gap: 24px;
+  align-items: flex-end;
+}
+
+.horloges > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.etiquette {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--texte-2);
+  font-weight: 600;
+}
+
+.horloges strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bandeau {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: stretch;
+  padding: 16px 28px;
+  background: var(--fond-2);
+  border-bottom: 1px solid var(--bord);
+}
+
+.compteurs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pastille {
+  background: var(--carte);
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+  padding: 6px 13px;
+  font-size: 14px;
+  color: var(--texte-2);
+}
+
+.pastille strong {
+  color: var(--texte);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  justify-content: flex-start;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 200px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--texte-2);
+  font-weight: 600;
+}
+
+select,
+button {
+  background: var(--carte);
+  color: var(--texte);
+  border: 1px solid var(--bord-fort);
+  border-radius: 8px;
+  padding: 9px 13px;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+/* Selecteur neutre : le rendu natif change de largeur entre theme clair et sombre,
+   ce qui decalait la barre de filtres. On dessine la fleche nous-memes. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236b7f92' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+body.sombre select {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b7cbdc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.champ.large {
+  width: 240px;
+}
+
+button {
+  cursor: pointer;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+body.sombre button {
+  color: #04141a;
+}
+
+button:hover {
+  filter: brightness(1.08);
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+button.secondaire {
+  background: var(--carte);
+  color: var(--texte);
+  border: 2px solid var(--bord-fort);
+}
+
+body.sombre button.secondaire {
+  background: var(--carte);
+  color: var(--texte);
+  border-color: var(--bord-fort);
+}
+
+.contexte {
+  margin: 0;
+  padding: 12px 28px 0;
+  font-size: 15px;
+  color: var(--texte);
+}
+
+.contexte:empty {
+  display: none;
+}
+
+.messages {
+  padding: 10px 28px 0;
+}
+
+.message {
+  margin: 6px 0;
+  padding: 11px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #fdeceb;
+  border: 1px solid #d9514a;
+  color: #7a1410;
+}
+
+.message.avertissement {
+  background: #fff6e0;
+  border-color: #b8860b;
+  color: #5c4200;
+}
+
+body.sombre .message {
+  background: #3a1a18;
+  border-color: #8c3b34;
+  color: #ffd7d3;
+}
+
+body.sombre .message.avertissement {
+  background: #33290f;
+  border-color: #7d6420;
+  color: #ffe9b3;
+}
+
+.courses {
+  display: grid;
+  gap: 20px;
+  padding: 20px 28px 0;
+}
+
+.carte {
+  background: var(--carte);
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.carte-entete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 13px 18px;
+  background: var(--carte-entete);
+  border: 0;
+  border-bottom: 2px solid var(--bord);
+  border-radius: 0;
+  color: var(--texte);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.carte-entete:hover {
+  background: var(--fond-2);
+}
+
+.carte.repliee .carte-entete {
+  border-bottom: 0;
+}
+
+/* Le mot Deplier / Replier : plus lisible qu'une icone seule. */
+.bascule {
+  flex: none;
+  padding: 6px 14px;
+  border: 2px solid var(--bord-fort);
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--texte);
+  background: var(--carte);
+  white-space: nowrap;
+}
+
+.carte.ouverte .bascule {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+body.sombre .carte.ouverte .bascule {
+  color: #04141a;
+}
+
+.carte-corps {
+  display: block;
+}
+
+.carte.repliee .carte-corps {
+  display: none;
+}
+
+.carte-titre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  order: 1;
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.carte-entete .badges {
+  order: 2;
+}
+
+.carte-entete .bascule {
+  order: 3;
+}
+
+.carte-entete .entete-a-jouer {
+  order: 4;
+}
+
+.carte-titre .titre-course {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--texte);
+  letter-spacing: 0.2px;
+}
+
+.numero-course {
+  font-weight: 800;
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.details-course {
+  color: var(--texte-2);
+  font-size: 14px;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.badge {
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.badge.sans-selection {
+  background: var(--fond-2);
+  color: var(--texte-2);
+  border-color: var(--bord-fort);
+}
+
+.badge.seuil {
+  background: var(--accent-clair);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.badge.a_venir {
+  background: var(--carte);
+  border-color: var(--bord-fort);
+  color: var(--texte);
+}
+
+.badge.imminent {
+  background: #fff2cf;
+  border-color: var(--or);
+  color: var(--or);
+}
+
+.badge.partie {
+  background: var(--carte);
+  border-color: var(--rouge);
+  color: var(--rouge);
+}
+
+.badge.cotes_non_ouvertes,
+.badge.zeturf_indisponible {
+  background: #fff6e0;
+  border-color: var(--or);
+  color: var(--or);
+}
+
+body.sombre .badge.imminent,
+body.sombre .badge.cotes_non_ouvertes,
+body.sombre .badge.zeturf_indisponible {
+  background: #33290f;
+}
+
+.compte-a-rebours {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texte);
+}
+
+.entete-a-jouer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  flex-basis: 100%;
+  margin-top: -2px;
+}
+
+.entete-a-jouer-libelle {
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--texte-2);
+}
+
+.entete-a-jouer-numeros {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--texte);
+  font-variant-numeric: tabular-nums;
+}
+
+.entete-a-jouer.attente .entete-a-jouer-numeros {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--texte-2);
+}
+
+.entete-a-jouer-detail {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--texte);
+}
+
+.a-jouer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  padding: 14px 18px;
+  background: var(--accent-clair);
+  border-bottom: 2px solid var(--accent);
+  color: var(--texte);
+}
+
+.a-jouer.attente {
+  background: var(--fond-2);
+  border-bottom-color: var(--bord-fort);
+}
+
+.a-jouer-libelle {
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--texte);
+}
+
+.a-jouer-numeros {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--texte);
+  font-variant-numeric: tabular-nums;
+}
+
+.a-jouer.attente .a-jouer-numeros {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.a-jouer-detail {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texte);
+}
+
+.combinaisons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  padding: 12px 18px;
+  background: var(--accent-clair);
+  border-bottom: 2px solid var(--accent);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--texte);
+}
+
+.combinaisons strong {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.couples-pmu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  padding: 11px 18px;
+  background: var(--carte);
+  border-bottom: 1px solid var(--bord);
+  font-size: 15px;
+  color: var(--texte);
+}
+
+.couples-pmu-titre {
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.8px;
+}
+
+.couple {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.couple-sep {
+  color: var(--bord-fort);
+  font-weight: 700;
+}
+
+.couple strong {
+  color: var(--accent);
+  font-size: 17px;
+}
+
+.couples-pmu-note {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texte-2);
+}
+
+.tableau {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15.5px;
+}
+
+thead th {
+  text-align: left;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--texte-2);
+  font-weight: 700;
+  padding: 11px 12px;
+  border-bottom: 2px solid var(--bord);
+  background: var(--carte);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--bord);
+  vertical-align: middle;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr.retenu {
+  background: var(--accent-clair);
+  box-shadow: inset 5px 0 0 var(--accent);
+}
+
+tbody tr.retenu .num,
+tbody tr.retenu .cheval {
+  font-weight: 800;
+}
+
+.num {
+  font-weight: 700;
+  color: var(--texte-2);
+  font-variant-numeric: tabular-nums;
+  width: 42px;
+}
+
+tr.retenu .num {
+  color: var(--accent);
+}
+
+.cheval {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.musique {
+  color: var(--texte-2);
+  font-size: 13px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.cote {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.cote.zeturf {
+  color: var(--accent);
+  font-size: 17px;
+}
+
+.cote.pmu {
+  color: var(--texte);
+}
+
+.cote.absente {
+  color: var(--texte-2);
+  font-weight: 500;
+}
+
+.evolution {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.flèche {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--texte-2);
+}
+
+.flèche.hausse {
+  color: var(--rouge);
+}
+
+.flèche.baisse {
+  color: var(--vert);
+}
+
+.sparkline {
+  width: 84px;
+  height: 26px;
+}
+
+.sparkline .trait.baisse {
+  stroke: var(--vert);
+}
+
+.sparkline .trait.hausse {
+  stroke: var(--rouge);
+}
+
+.non-partant td {
+  opacity: 0.55;
+}
+
+.pied-course {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  justify-content: space-between;
+  padding: 13px 18px;
+  border-top: 2px solid var(--bord);
+  background: var(--fond-2);
+  font-size: 14px;
+  color: var(--texte-2);
+}
+
+.pied-course strong {
+  color: var(--texte);
+  font-variant-numeric: tabular-nums;
+}
+
+.pied-course a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.vide {
+  padding: 32px 28px;
+  color: var(--texte);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.vide button {
+  margin-top: 14px;
+}
+
+.pied {
+  display: grid;
+  gap: 26px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  padding: 36px 28px 0;
+  color: var(--texte-2);
+  font-size: 14px;
+}
+
+.pied h2 {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.pied ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.pied li {
+  margin-bottom: 7px;
+}
+
+@media (max-width: 560px) {
+  thead th.col-pmu,
+  tbody td.col-pmu {
+    display: none;
+  }
+  thead th,
+  tbody td {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+  .cheval {
+    font-size: 15.5px;
+  }
+  .a-jouer-numeros {
+    font-size: 22px;
+  }
+  .a-jouer {
+    padding: 12px 14px;
+  }
+  .combinaisons {
+    font-size: 15px;
+    gap: 6px 18px;
+    padding: 11px 14px;
+  }
+  .combinaisons strong {
+    font-size: 17px;
+  }
+  .entete-a-jouer-numeros {
+    font-size: 23px;
+  }
+  .bascule {
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  /* Sur telephone, le bouton passe apres les numeros a jouer, aligne a droite. */
+  .carte-entete .bascule {
+    order: 5;
+    margin-left: auto;
+  }
+  .couples-pmu {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+  /* Sur telephone, les points separateurs tombent en fin de ligne : on garde
+     seulement l'espacement entre les couples. */
+  .couple-sep {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .entete,
+  .bandeau,
+  .courses,
+  .messages,
+  .pied {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .pied {
+    grid-template-columns: 1fr;
+  }
+  .horloges {
+    gap: 16px;
+  }
+  .titre h1 {
+    font-size: 24px;
+  }
+  .carte-titre .titre-course {
+    font-size: 18px;
+  }
+  thead th.col-option,
+  tbody td.col-option,
+  thead th.col-large,
+  tbody td.col-large {
+    display: none;
+  }
+}
+
+/* Fenetre Parametres */
+.voile {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 12, 20, 0.62);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 16px;
+  overflow-y: auto;
+  z-index: 50;
+}
+
+.voile[hidden] {
+  display: none;
+}
+
+.fenetre {
+  background: var(--carte);
+  color: var(--texte);
+  border: 2px solid var(--bord-fort);
+  border-radius: 12px;
+  box-shadow: 0 18px 50px rgba(4, 12, 20, 0.35);
+  width: 100%;
+  max-width: 760px;
+  padding: 22px 26px 20px;
+}
+
+.fenetre h2 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  color: var(--accent);
+}
+
+.fenetre-intro {
+  margin: 0 0 18px;
+  font-size: 17px;
+  color: var(--texte-2);
+}
+
+.reglage {
+  border: 1px solid var(--bord);
+  border-radius: 10px;
+  padding: 12px 16px 14px;
+  margin: 0 0 16px;
+}
+
+.reglage legend {
+  font-size: 17px;
+  font-weight: 800;
+  padding: 0 6px;
+}
+
+.choix {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 9px 2px;
+  cursor: pointer;
+}
+
+.choix input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+  margin: 0;
+  flex: none;
+}
+
+.ligne-seuil {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.ligne-seuil select {
+  width: auto;
+  flex: 0 0 auto;
+  font-size: 19px;
+  font-weight: 700;
+  padding: 9px 38px 9px 16px;
+  min-width: 110px;
+}
+
+.rappel {
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  padding: 12px 18px 14px;
+  background: var(--accent-clair);
+  margin: 0 0 18px;
+}
+
+.rappel h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.rappel ul {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.rappel-note {
+  margin: 10px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fenetre-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fenetre-actions button {
+  font-size: 17px;
+  padding: 11px 22px;
+}
+
+.reglage-message {
+  margin: 14px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .voile {
+    padding: 16px 10px;
+  }
+  .fenetre {
+    padding: 18px 16px 16px;
+  }
+  .fenetre h2 {
+    font-size: 23px;
+  }
+  .choix {
+    font-size: 17px;
+  }
+  .rappel ul {
+    font-size: 16px;
+  }
+}
+
+/* Bandeau d'une journee passee */
+.message.jour-passe {
+  border: 2px solid var(--or);
+  border-left-width: 6px;
+  background: var(--fond-2);
+  color: var(--texte);
+  font-size: 16px;
+  font-weight: 600;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin: 0 0 14px;
+}
+
+.message.jour-passe strong {
+  color: var(--or);
+}
+
+/* Arrivee et rapports d'une course courue */
+.arrivee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 20px;
+  padding: 13px 18px;
+  background: var(--fond-2);
+  border-bottom: 2px solid var(--bord-fort);
+  color: var(--texte);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.arrivee-titre {
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--texte-2);
+}
+
+.arrivee-chevaux {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.arrivee-place {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--texte-2);
+}
+
+.arrivee-place strong {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--texte);
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.arrivee-selection {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.arrivee-selection .oui {
+  color: var(--vert);
+  font-weight: 800;
+}
+
+.arrivee-selection .non {
+  color: var(--rouge);
+  font-weight: 800;
+}
+
+.arrivee-notes {
+  flex-basis: 100%;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--rouge);
+}
+
+.badge.arrivee-badge {
+  background: var(--texte);
+  color: var(--fond);
+  border-color: var(--texte);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rapports {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 0;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--bord);
+  background: var(--carte);
+  font-size: 16px;
+  color: var(--texte);
+}
+
+.rapports-titre {
+  flex-basis: 100%;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--texte-2);
+}
+
+.rapport-ligne {
+  flex-basis: 100%;
+  font-weight: 600;
+  padding: 2px 0;
+}
+
+.rapport-type {
+  display: inline-block;
+  min-width: 150px;
+  font-weight: 800;
+  color: var(--texte);
+}
+
+.rapport-ligne strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.rapport-valeur {
+  white-space: nowrap;
+}
+
+.rapport-note {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--texte-2);
+}
+
+@media (max-width: 640px) {
+  .arrivee,
+  .rapports {
+    padding: 11px 14px;
+    font-size: 15px;
+  }
+  .arrivee-place strong {
+    font-size: 21px;
+  }
+  .rapport-ligne strong {
+    font-size: 17px;
+  }
+  .rapport-type {
+    display: block;
+    min-width: 0;
+    margin-bottom: 1px;
+  }
+}
+
+/* Barre de progression pendant le chargement d'une journee */
+.progression {
+  margin: 0 0 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--bord);
+  border-left: 6px solid var(--accent);
+  border-radius: 10px;
+  background: var(--carte);
+}
+
+.progression-texte {
+  margin: 0 0 9px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--texte);
+}
+
+.progression-fond {
+  height: 12px;
+  border-radius: 7px;
+  background: #ccd4da;
+  overflow: hidden;
+}
+
+.progression-barre {
+  height: 100%;
+  width: 2%;
+  border-radius: 7px;
+  background: var(--accent);
+  transition: width 0.25s linear;
+}
+
+.combinaisons-moyenne {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texte-2);
+}
+
+/* Ligne de diagnostic Zeturf, en haut du corps de la course */
+.diag-zeturf {
+  margin: 0;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--bord);
+  background: var(--carte);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texte-2);
+}
+
+.diag-zeturf.manque {
+  color: #a3231b;
+  font-weight: 700;
+}
+
+/* Bandeau quand Zeturf ne repond pas, et resultat du test d'acces */
+.message.zeturf-ko {
+  border-left: 6px solid #a3231b;
+  background: #fdeceb;
+  color: #7d1a14;
+  font-size: 17px;
+}
+
+.resultat-test {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+  background: var(--carte);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--texte);
+}
+
+.version {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texte-2);
+}
+
+/* Badge de source des cotes : le PMU decide quand Zeturf est injoignable */
+.message.cotes-pmu {
+  border-left: 6px solid #b8860b;
+  background: #fff4d6;
+  color: #4a3600;
+  font-size: 17px;
+}
+
+.diag-zeturf.secours {
+  color: #4a3600;
+  background: #fff4d6;
+  font-weight: 700;
+}
+
+/* ---- Pastille de rapport estime, dans l'en-tete de chaque course -------- */
+/* Couleur pleine et texte blanc : la couleur se lit avant le texte, et le
+   libelle (loin / proche / au niveau du cout) se comprend sans la couleur. */
+.pastille-rapport {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pastille-rapport .pastille-valeur {
+  font-variant-numeric: tabular-nums;
+}
+
+.pastille-rapport.rouge {
+  background: #b3261e;
+  border-color: #7c130d;
+  color: #ffffff;
+}
+
+.pastille-rapport.orange {
+  background: #a94d05;
+  border-color: #7a3703;
+  color: #ffffff;
+}
+
+.pastille-rapport.vert {
+  background: #14603a;
+  border-color: #0c4227;
+  color: #ffffff;
+}
+
+.pastille-rapport.inconnue {
+  background: var(--fond-2);
+  border-color: var(--bord-fort);
+  color: var(--texte-2);
+  font-weight: 700;
+}
+
+/* Le detail, sous la pastille : ce que la couleur veut dire, puis les chiffres
+   mesures sur 60 jours pour ce profil. */
+.bloc-rapport {
+  margin: 14px 18px 0;
+  padding: 12px 16px 12px 14px;
+  border-left: 8px solid var(--bord-fort);
+  border-radius: 8px;
+  background: var(--fond-2);
+  color: var(--texte);
+  font-size: 15px;
+}
+
+.bloc-rapport p {
+  margin: 0 0 6px;
+}
+
+.bloc-rapport p:last-child {
+  margin-bottom: 0;
+}
+
+.bloc-rapport .bloc-rapport-titre {
+  font-weight: 800;
+}
+
+.bloc-rapport.rouge {
+  border-left-color: #b3261e;
+  background: #fbe9e7;
+}
+
+.bloc-rapport.orange {
+  border-left-color: #a94d05;
+  background: #fdf0de;
+}
+
+.bloc-rapport.vert {
+  border-left-color: #14603a;
+  background: #e6f4ec;
+}
+
+body.sombre .bloc-rapport.rouge {
+  background: #3b1512;
+}
+
+body.sombre .bloc-rapport.orange {
+  background: #3a2810;
+}
+
+body.sombre .bloc-rapport.vert {
+  background: #10301f;
+}
+
+/* La legende, une seule fois, en haut de la page. */
+.legende-rapport {
+  margin: 16px 28px 0;
+  padding: 14px 18px 16px;
+  border: 2px solid var(--bord-fort);
+  border-radius: 12px;
+  background: var(--carte);
+  color: var(--texte);
+}
+
+.legende-rapport h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  color: var(--accent);
+}
+
+.legende-rapport p {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.legende-rapport ul {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.legende-rapport li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 15px;
+}
+
+.legende-rapport .pastille-rapport {
+  flex: none;
+}
+
+.legende-rapport .legende-avertissement {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 2px solid var(--bord);
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .legende-rapport {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+  .bloc-rapport {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .pastille-rapport {
+    font-size: 13px;
+    padding: 4px 10px;
+  }
+}
+
+.legende-rapport .legende-note {
+  color: var(--texte-2);
+  font-size: 14px;
+}
