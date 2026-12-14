@@ -370,11 +370,14 @@ body.sombre .carte.ouverte .bascule {
 
 .carte-titre .titre-course {
   margin: 0;
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--texte);
+  letter-spacing: 0.2px;
 }
 
 .numero-course {
+  font-weight: 800;
   color: var(--accent);
   font-weight: 800;
   font-size: 17px;
