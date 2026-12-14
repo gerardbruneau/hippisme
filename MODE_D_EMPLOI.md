@@ -138,8 +138,8 @@ instant combien de courses de chaque couleur restent. Si aucune couleur n'est co
 d'afficher une page vide. Sur une journée passée, le groupe disparaît : il n'y a pas de pastille sur une course
 courue.
 
-Le journal. L'application note chaque course dans `data/journal-pastille.json`, également lisible à l'adresse
-`/api/journal-pastille` : les deux favoris de la règle, leurs cotes Zeturf et PMU, le rapport estimé et la couleur,
+Le journal. L'application note chaque course dans `journal-pastille.json`, dans le dossier `data` créé à côté du
+fichier de l'application ; il est aussi lisible à l'adresse `/api/journal-pastille` : les deux favoris de la règle, leurs cotes Zeturf et PMU, le rapport estimé et la couleur,
 puis, une fois la course courue, l'arrivée, le rapport réel du couplé gagnant, si les deux favoris sont passés et ce
 que la couverture a donné. Les favoris et l'estimation se figent au départ. Ce journal sert à remesurer le
 coefficient avec les deux favoris de la règle : les 12 % et 18 % cités plus haut ont été mesurés avec les deux
