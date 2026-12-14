@@ -324,6 +324,21 @@ function couplesPmu(course) {
 
 // Etat deplie / replie des courses : garde d'un rendu a l'autre et d'un lancement
 // a l'autre, pour qu'une course ouverte le reste apres un rafraichissement.
+// La legende de la pastille s'ouvre la premiere fois, puis reste dans l'etat ou
+// il l'a laissee : fermee, elle tient sur une ligne au-dessus des courses.
+const CLE_LEGENDE = 'hippisme-legende-ouverte';
+const legendeRapport = document.getElementById('legende-rapport');
+if (legendeRapport) {
+  try {
+    if (localStorage.getItem(CLE_LEGENDE) === 'fermee') legendeRapport.open = false;
+  } catch {}
+  legendeRapport.addEventListener('toggle', () => {
+    try {
+      localStorage.setItem(CLE_LEGENDE, legendeRapport.open ? 'ouverte' : 'fermee');
+    } catch {}
+  });
+}
+
 const CLE_OUVERTES = 'hippisme-courses-ouvertes';
 let coursesOuvertes = new Set();
 try {
