@@ -1572,3 +1572,119 @@ body.sombre .bloc-rapport.vert {
   border-top: 1px solid var(--bord);
   font-weight: 600;
 }
+
+/* Page Analyse : deux portees, chaque ligne avec son nombre de courses */
+.analyse {
+  margin: 18px 18px 6px;
+  padding: 18px 20px 22px;
+  background: var(--carte);
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+}
+
+.analyse-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.analyse-entete h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.analyse-onglets {
+  display: flex;
+  gap: 6px;
+}
+
+.analyse-onglets button,
+.analyse-fermer {
+  font: inherit;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--bord);
+  background: transparent;
+  color: var(--texte);
+  cursor: pointer;
+}
+
+.analyse-onglets button.actif {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.analyse-fermer {
+  margin-left: auto;
+}
+
+.analyse-resume {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 6px 0 14px;
+}
+
+.analyse h3 {
+  font-size: 16px;
+  margin: 20px 0 6px;
+  color: var(--texte-2);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.tableau-analyse {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.tableau-analyse th,
+.tableau-analyse td {
+  text-align: left;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--bord);
+}
+
+.tableau-analyse th {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--texte-2);
+}
+
+.tableau-analyse td.nombre,
+.tableau-analyse th:nth-child(n + 2) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.tableau-analyse tr.mince td {
+  color: var(--texte-2);
+  font-weight: 500;
+}
+
+.badge-mince {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f6e2c8;
+  color: #6b4310;
+  border: 1px solid #d9a86a;
+  white-space: nowrap;
+}
+
+.analyse-note,
+.analyse-vide {
+  font-size: 16px;
+  color: var(--texte-2);
+  margin: 10px 0 0;
+}
