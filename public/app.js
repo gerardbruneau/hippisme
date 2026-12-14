@@ -169,26 +169,12 @@ function combinaisons(n, k) {
 }
 
 // ---- Pastille de rapport estime -----------------------------------------
-// But : lire d'un coup d'oeil ce que le couplé gagnant rapporterait si les deux
-// favoris passaient, compare au cout de la couverture complete de la selection.
-//
-// Le rapport est estime a partir des cotes de simple gagnant des deux favoris :
-//   rapport estime = 0,47 x cote favori x cote 2e favori
-// Le coefficient 0,47 vient de 60 jours de courses mesurees (15 octobre au
-// 13 decembre 2026, 1 339 courses, fichier « Analyse 60 jours - couverture
-// complete.csv ») : sur les 174 courses ou les deux favoris ont fini 1er et 2e,
-// le rapport reel du couplé gagnant vaut 0,47 fois le produit des deux cotes,
-// avec 12 % d'erreur mediane et 18 % d'erreur moyenne.
-// La formule theorique (1 - prelevement) / (p1 x p2) a ete testee sur les memes
-// courses : elle surestime le rapport de moitie (63 % d'erreur moyenne), parce
-// que les deux cotes de simple gagnant ne se multiplient pas comme deux
-// probabilites independantes. Elle n'est donc pas utilisee.
-const COEF_RAPPORT_COUPLE = 0.47;
-const SEUIL_ORANGE = 0.6; // part du cout de la couverture
-const SEUIL_VERT = 1.0;
+// Le calcul vit cote serveur (lib/pastille.js) : la page lit le resultat, pour que
+// la pastille affichee et le journal tenu par le serveur disent exactement la meme
+// chose. Rappel du principe : on estime ce que paierait le couple gagnant si les
+// deux favoris de la regle passaient, a partir de leurs cotes PMU (coefficient
+// 0,47 mesure sur 60 jours), et on le compare au cout de la couverture complete.
 
-// Ce que ces trois profils ont vraiment donne sur les 60 jours mesures, avec les
-// seuils ci-dessus (couverture complete, mise de 1 € par combinaison).
 const PROFILS_MESURES = {
   rouge: { gagnant: 71, rendu: 78, courses: 1051 },
   orange: { gagnant: 51, rendu: 74, courses: 269 },
@@ -211,21 +197,8 @@ function eurosArrondis(valeur) {
   return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(valeur)) + ' €';
 }
 
-// Deux favoris du champ, cotes PMU (toujours publiees, et c'est la source sur
-// laquelle le coefficient a ete mesure).
 function profilRapport(course) {
-  const n = (course.retenus || []).length;
-  if (n < 2) return null;
-  const cotes = (course.runners || [])
-    .filter((r) => r.statut === 'PARTANT' && typeof r.cotePmu === 'number' && r.cotePmu > 0)
-    .map((r) => r.cotePmu)
-    .sort((a, b) => a - b);
-  if (cotes.length < 2) return null;
-  const cout = combinaisons(n, 2);
-  const rapport = COEF_RAPPORT_COUPLE * cotes[0] * cotes[1];
-  const part = rapport / cout;
-  const couleur = part >= SEUIL_VERT ? 'vert' : part >= SEUIL_ORANGE ? 'orange' : 'rouge';
-  return { couleur, rapport, cout, part, coteFavori: cotes[0], coteDeuxieme: cotes[1] };
+  return course && course.profil ? course.profil : null;
 }
 
 // La pastille de l'en-tete : la couleur d'abord, les deux montants ensuite.
@@ -253,12 +226,14 @@ function blocRapport(course) {
   const mesure = PROFILS_MESURES[p.couleur];
   return `<div class="bloc-rapport ${p.couleur}">
       <p class="bloc-rapport-titre">Pastille ${p.couleur} : ${SENS_RAPPORT[p.couleur]}.</p>
-      <p>Rapport estimé si les deux favoris passent : <strong>${eurosArrondis(p.rapport)}</strong> pour <strong>${eurosArrondis(
-    p.cout
-  )}</strong> misés (cotes PMU ${formateCote(p.coteFavori)} et ${formateCote(p.coteDeuxieme)}).</p>
+      <p>Rapport estimé si les deux favoris ${p.source === 'pmu' ? '' : 'Zeturf '}passent (n° ${(p.favoris || [])
+        .map((f) => f.num)
+        .join(' et ')}, cotes PMU ${formateCote(p.coteFavori)} et ${formateCote(p.coteDeuxieme)}) : <strong>${eurosArrondis(
+    p.rapport
+  )}</strong> pour <strong>${eurosArrondis(p.cout)}</strong> misés.</p>
       <p>Sur 60 jours, ce profil de course a été gagnant <strong>${mesure.gagnant} fois sur 100</strong> et a rendu <strong>${
     mesure.rendu
-  } € pour 100 €</strong> misés (${mesure.courses} courses mesurées, couverture complète).</p>
+  } € pour 100 €</strong> misés (${mesure.courses} courses, mesuré avec les deux favoris du PMU).</p>
     </div>`;
 }
 
