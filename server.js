@@ -10,7 +10,7 @@ const pastille = require('./lib/pastille');
 
 // Marque de version, affichee dans la page : permet de verifier d'un coup d'oeil
 // quelle version tourne sur la machine, sans ouvrir de fichier.
-const VERSION = '2026-12-14 12:30';
+const VERSION = '2026-12-14 14:05';
 
 const PORT = Number(process.env.PORT || 8099);
 const REFRESH_MS = Number(process.env.REFRESH_MS || 45000);
@@ -45,6 +45,28 @@ function ecrireJournalPastille() {
   } catch (e) {
     // un journal non ecrit ne doit jamais empecher l'affichage
   }
+}
+
+// Les lignes de rapports Zeturf qui correspondent a l'arrivee, dans la meme forme que
+// celles du PMU : une entree par type de pari affiche dans l'application.
+function lignesRapportsZeturf(tables, arrivee) {
+  if (!tables || !arrivee || arrivee.length < 2) return null;
+  const out = {};
+  const prend = (type, combis) => {
+    const table = tables[type];
+    if (!table) return;
+    const lignes = [];
+    for (const combi of combis) {
+      if (table[combi] != null) lignes.push({ combinaison: combi, euros: table[combi] });
+    }
+    if (lignes.length) out[type] = lignes;
+  };
+  const [a, b, c3] = arrivee;
+  prend('SIMPLE_GAGNANT', [String(a)]);
+  if (c3 != null) prend('SIMPLE_PLACE', [String(a), String(b), String(c3)]);
+  prend('COUPLE_GAGNANT', [`${a}-${b}`, `${b}-${a}`]);
+  if (c3 != null) prend('TRIO', [`${a}-${b}-${c3}`]);
+  return Object.keys(out).length ? out : null;
 }
 
 // Les favoris et l'estimation se figent au depart : apres, les cotes ne veulent
@@ -469,6 +491,33 @@ async function construireEtat(date) {
       }
     }
 
+    // Rapports Zeturf definitifs : la page publique de la course les porte une fois
+    // l'arrivee connue. On ne la lit qu'apres le depart, et le cache de lib/zeturf
+    // (6 h) evite de la relire a chaque rafraichissement.
+    let rapportsZeturf = cache.rapportsZeturf || null;
+    if (
+      !rapportsZeturf &&
+      z &&
+      z.url &&
+      arrivee &&
+      arrivee.arrivee &&
+      arrivee.arrivee.length >= 2 &&
+      c.heureDepart &&
+      maintenant0 > c.heureDepart + 3 * 60 * 1000
+    ) {
+      try {
+        const tables = await zeturf.rapportsCourse(z.url);
+        if (tables && Object.keys(tables).length) {
+          rapportsZeturf = tables;
+          cache.rapportsZeturf = tables;
+        }
+        appels.zeturf += 1;
+      } catch (e) {
+        erreurs.push(`rapports Zeturf R${c.reunion}C${c.course} : ${e.message}`);
+      }
+    }
+    const lignesZeturf = lignesRapportsZeturf(rapportsZeturf, arrivee && arrivee.arrivee);
+
     cacheCourses.set(cle, cache);
     progression.fait += 1;
 
@@ -510,6 +559,8 @@ async function construireEtat(date) {
         rapportFavoris: favorisPasses ? rapportReel : null,
         couvertureGagnante,
         gainCouverture: couvertureGagnante ? rapportReel : 0,
+        rapportCoupleZeturf:
+          lignesZeturf && lignesZeturf.COUPLE_GAGNANT ? lignesZeturf.COUPLE_GAGNANT[0].euros : null,
       });
     }
     noterAuJournal(`${date}|R${c.reunion}C${c.course}`, infosJournal);
@@ -538,7 +589,8 @@ async function construireEtat(date) {
       arrivee,
       etatCourse,
       seuil: selection.seuil,
-      huit: selection.huit,
+      sept: selection.sept,
+      rapportsZeturf: lignesZeturf,
       retenus: selection.retenus,
       cotesOuvertes: cotesDisponibles,
       nbCotes: selection.nbCotes,
