@@ -323,6 +323,19 @@ function blocArrivee(course) {
     }`;
 }
 
+// Ligne de diagnostic : d'ou vient la cote Zeturf de cette course, et a quelle heure
+// elle a ete relevee. Sert a verifier en un coup d'oeil si l'appariement a marche.
+function ligneDiagnosticZeturf(course) {
+  if (course.zeturf) {
+    const releve = course.zeturf.releveA ? heure(Date.parse(course.zeturf.releveA), TZ_PARIS) : null;
+    const methode = course.zeturf.methodeRapprochement || 'appariement';
+    return `<p class="diag-zeturf">Zeturf : page R${course.zeturf.reunion}C${course.zeturf.course} appariée (${
+      echappe(methode)
+    })${releve ? ', cotes relevées à ' + echappe(releve) : ''}.</p>`;
+  }
+  return `<p class="diag-zeturf manque">Zeturf : aucune page appariée pour cette course, donc pas de cote Zeturf. Les cotes du PMU restent affichées pour comparaison.</p>`;
+}
+
 function carteCourse(course, passe) {
   const lignes = course.runners
     .map((r) => ligneRunner(r, course.series ? course.series[r.num] : null))
@@ -373,6 +386,7 @@ function carteCourse(course, passe) {
       <span class="bascule">${ouvert ? 'Replier' : 'Déplier'}</span>
     </button>
     <div class="carte-corps">
+    ${ligneDiagnosticZeturf(course)}
     ${blocArrivee(course)}
     ${blocCombinaisons(course)}
     ${couplesPmu(course)}

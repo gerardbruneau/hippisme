@@ -410,6 +410,7 @@ async function construireEtat(date) {
             slug: z.slug,
             methodeRapprochement: appariement.methode,
             confiance: appariement.score,
+            releveA: cache.tZCotes ? new Date(cache.tZCotes).toISOString() : null,
             referenceDateTime: cotesZ.referenceDateTime || null,
             colonnes: cotesZ.colonnes || null,
           }

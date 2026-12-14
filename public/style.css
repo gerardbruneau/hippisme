@@ -1200,3 +1200,19 @@ tr.retenu .num {
   font-weight: 600;
   color: var(--texte-2);
 }
+
+/* Ligne de diagnostic Zeturf, en haut du corps de la course */
+.diag-zeturf {
+  margin: 0;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--bord);
+  background: var(--carte);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texte-2);
+}
+
+.diag-zeturf.manque {
+  color: #a3231b;
+  font-weight: 700;
+}
