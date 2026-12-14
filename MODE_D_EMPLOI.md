@@ -48,6 +48,7 @@ secondes. Le bouton « Rafraîchir maintenant » force un relevé immédiat.
   mise en page : seules les couleurs changent.
 - Les compteurs : nombre de courses du jour, nombre de courses éligibles, nombre de courses dont les cotes
   sont ouvertes, nombre de courses affichées.
+- La pastille de couleur de chaque course : elle résume le rapport attendu du couplé gagnant, voir la section 4.
 - Le choix du jour : aujourd'hui par défaut, les jours suivants publiés par le PMU, et les 14 derniers jours.
   Les jours suivants affichent le programme et les partants, sans cotes : elles n'ouvrent que le jour de la
   course. Les jours passés sont regroupés en haut de la liste sous « Jours passés (cotes figées) ».
@@ -102,7 +103,45 @@ Dans le tableau :
 Les chevaux retenus ont un liseré turquoise et un fond plus clair. Les chevaux classés de 9 à la fin sont en
 gris. Un cheval non partant apparaît estompé.
 
-## 4. Les journées passées
+## 4. La pastille de rapport de chaque course
+
+Dans l'en-tête de chaque course, une pastille de couleur donne le profil de la course d'un coup d'œil, même
+course repliée. Elle répond à une seule question : si les deux favoris finissaient 1er et 2e, le couplé gagnant
+paierait-il assez pour couvrir le coût de la couverture complète de la sélection ?
+
+Le calcul :
+
+- rapport estimé = 0,47 x cote du favori x cote du deuxième favori (cotes PMU du simple gagnant) ;
+- coût de la couverture complète : 15 € pour 6 chevaux, 21 € pour 7 chevaux, 28 € pour 8 chevaux, à 1 € par
+  combinaison de deux chevaux ;
+- la pastille compare les deux : **rouge** quand le rapport attendu reste loin sous le coût (moins de 60 % du
+  coût), **orange** quand il s'en approche (de 60 à 100 %), **vert** quand il l'atteint (100 % et plus).
+
+Le coefficient 0,47 n'est pas une formule de manuel : il vient de 60 jours de courses, 1 339 courses du
+15 octobre au 13 décembre 2026. Sur les 174 courses où les deux favoris ont fini 1er et 2e, le rapport réel du
+couplé gagnant vaut 0,47 fois le produit des deux cotes, avec 12 % d'erreur médiane et 18 % d'erreur moyenne. La
+formule théorique, (1 - prélèvement) / (p1 x p2), a été essayée puis écartée : elle annonce le double du rapport réel, parce que les deux cotes de simple gagnant ne se multiplient
+pas comme deux probabilités indépendantes.
+
+La course dépliée écrit sous la pastille ce que la couleur veut dire, le rapport estimé en euros, puis ce que ce
+profil a réellement donné sur ces 60 jours : le nombre de fois sur 100 où la couverture a été gagnante, et ce
+qu'elle a rendu pour 100 € misés. Ces deux chiffres sont mesurés, pas estimés.
+
+Trois choses à savoir :
+
+- **Le vert ne veut pas dire que la course est gagnante.** Il dit seulement que le rapport attendu couvre la
+  mise. Sur les 60 jours mesurés, les courses vertes ont été gagnées moins souvent que les rouges, 47 fois sur
+  100 contre 71, et aucune des trois couleurs n'a rendu 100 € pour 100 € misés.
+- Le calcul utilise les cotes PMU des deux favoris, parce que c'est sur les cotes PMU et les rapports PMU que le
+  coefficient a été mesuré. Sur certaines courses, les deux favoris du PMU ne sont pas les deux favoris Zeturf de
+  la sélection : le détail de la course affiche les deux cotes utilisées.
+- Sur une journée passée, la pastille ne s'affiche pas : la course est finie, un rapport estimé n'y veut plus
+  rien dire.
+
+La légende en haut de la page résume les trois couleurs. Elle s'ouvre la première fois, puis reste fermée si
+vous la refermez : elle tient alors sur une seule ligne, au-dessus des courses.
+
+## 5. Les journées passées
 
 Le sélecteur JOUR propose les 14 derniers jours en plus d'aujourd'hui. Sur une journée passée :
 
@@ -131,7 +170,7 @@ publiques.
 La profondeur d'archive est une constante du serveur (`JOURS_PASSES`, 14 par défaut) : la mettre à 30 ou 60
 suffit à remonter plus loin.
 
-## 5. Les états possibles d'une course
+## 6. Les états possibles d'une course
 
 - **Cotes ouvertes** : les cotes sont disponibles, la sélection est calculée.
 - **Départ imminent** : moins de 10 minutes avant le départ.
@@ -141,7 +180,7 @@ suffit à remonter plus loin.
 - **Zeturf indisponible** : la course n'a pas pu être rapprochée de sa course Zeturf, ou la page n'a pas pu
   être lue. Les cotes PMU restent affichées, la sélection Zeturf n'est pas proposée.
 
-## 6. Ce qu'il faut savoir avant de jouer
+## 7. Ce qu'il faut savoir avant de jouer
 
 - Les cotes bougent jusqu'au départ. Un relevé a 30 à 60 secondes de retard sur Zeturf : vérifiez la cote
   affichée sur Zeturf avant de valider un pari.
@@ -152,7 +191,7 @@ suffit à remonter plus loin.
   venir que de Zeturf.
 - Une cote basse n'est pas une prédiction. L'application applique votre règle, elle ne garantit aucun gain.
 
-## 7. La fenêtre Paramètres
+## 8. La fenêtre Paramètres
 
 Le bouton **Paramètres**, à côté de « Rafraîchir maintenant », ouvre une fenêtre avec deux réglages :
 
@@ -170,7 +209,7 @@ La fenêtre rappelle la règle des chevaux, qui ne change pas avec ces réglages
 chevaux, 15 à 16 donnent 7 chevaux, 17 et plus donnent 8 chevaux. Le minimum de partants décide seulement si la
 course est retenue.
 
-## 8. Réglages d'affichage et d'exécution
+## 9. Réglages d'affichage et d'exécution
 
 Les deux thèmes sont aussi lisibles l'un que l'autre : fond clair avec texte presque noir, ou fond sombre avec
 texte presque blanc, et des couleurs franches pour les cotes et les évolutions. La page déclare au navigateur
@@ -187,7 +226,7 @@ Dans le dossier, `server.js` accepte trois variables d'environnement :
 
 Exemple : `PORT=8100 REFRESH_MS=60000 node server.js`.
 
-## 9. En cas de problème
+## 10. En cas de problème
 
 - **Page blanche** : vérifier que le terminal affiche « Hippisme en ecoute sur http://localhost:8099 ».
 - **« Zeturf indisponible » sur toutes les courses** : la page Zeturf a peut-être changé de structure, ou le
