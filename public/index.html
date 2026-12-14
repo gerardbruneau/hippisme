@@ -61,6 +61,7 @@
         </div>
         <button id="bouton-refresh" type="button">Rafraîchir maintenant</button>
         <button id="bouton-test-zeturf" class="secondaire" type="button">Tester Zeturf</button>
+        <button id="bouton-analyse" class="secondaire" type="button">Analyse</button>
         <button id="bouton-parametres" class="secondaire" type="button">Paramètres</button>
         <button id="bouton-theme" class="secondaire" type="button">Passer en thème sombre</button>
       </div>
@@ -110,6 +111,19 @@
       <p class="progression-texte" id="progression-texte">Chargement des courses…</p>
       <div class="progression-fond"><div class="progression-barre" id="progression-barre"></div></div>
     </div>
+
+    <section class="analyse" id="analyse" hidden>
+      <div class="analyse-entete">
+        <h2>Analyse du journal</h2>
+        <div class="analyse-onglets" id="analyse-onglets">
+          <button type="button" data-portee="jour" class="actif">La journée</button>
+          <button type="button" data-portee="tout">Tout le journal</button>
+        </div>
+        <button type="button" class="analyse-fermer" id="analyse-fermer">Fermer</button>
+      </div>
+      <p class="analyse-resume" id="analyse-resume"></p>
+      <div id="analyse-corps"></div>
+    </section>
 
     <main id="courses" class="courses"></main>
 
