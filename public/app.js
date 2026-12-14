@@ -573,10 +573,20 @@ function rendre() {
       source === 'pmu'
         ? 'Toutes les sélections sont calculées avec les cotes PMU.'
         : `${etat.resume.coursesSourcePmu} course(s) sur ${etat.resume.coursesEligibles} calculée(s) avec les cotes PMU, les autres avec Zeturf.`;
+    // Combien de courses Zeturf a vraiment listees : c'est ce qui mesure une page tronquee.
+    const listees = etat.resume.zeturfCoursesListees;
+    const eligibles = etat.resume.coursesEligibles;
+    const apparies = Math.round((etat.resume.tauxApparies || 0) * eligibles);
+    const detailListe =
+      typeof listees !== 'number'
+        ? ''
+        : listees === 0
+        ? "Zeturf n'a listé aucune course."
+        : `Zeturf n'a listé que ${listees} course${listees > 1 ? 's' : ''} sur ${eligibles} éligibles au PMU, et ${apparies} ont pu être rapprochées.`;
     messages.push(
       `<div class="message cotes-pmu"><strong>Cotes PMU — Zeturf injoignable.</strong> ${echappe(
         combien
-      )} La règle ne change pas : les 8 cotes les plus basses, puis 6, 7 ou 8 chevaux selon le nombre de partants. ${quand} Le bouton « Tester Zeturf » ci-dessus donne le code de réponse exact.</div>`
+      )} ${echappe(detailListe)} La règle ne change pas : les 8 cotes les plus basses, puis 6, 7 ou 8 chevaux selon le nombre de partants. ${quand} Le bouton « Tester Zeturf » ci-dessus donne le code de réponse exact.</div>`
     );
   } else if (etat.resume && etat.resume.zeturfOk === false) {
     messages.push(
