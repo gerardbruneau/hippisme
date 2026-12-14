@@ -1242,3 +1242,17 @@ tr.retenu .num {
   font-weight: 600;
   color: var(--texte-2);
 }
+
+/* Badge de source des cotes : le PMU decide quand Zeturf est injoignable */
+.message.cotes-pmu {
+  border-left: 6px solid #b8860b;
+  background: #fff4d6;
+  color: #4a3600;
+  font-size: 17px;
+}
+
+.diag-zeturf.secours {
+  color: #4a3600;
+  background: #fff4d6;
+  font-weight: 700;
+}

@@ -9,7 +9,7 @@ const { rapprocherCourse, construireSelection } = require('./lib/selection');
 
 // Marque de version, affichee dans la page : permet de verifier d'un coup d'oeil
 // quelle version tourne sur la machine, sans ouvrir de fichier.
-const VERSION = '2026-12-14 09:05';
+const VERSION = '2026-12-14 09:20';
 
 const PORT = Number(process.env.PORT || 8099);
 const REFRESH_MS = Number(process.env.REFRESH_MS || 45000);
@@ -237,9 +237,17 @@ async function construireEtat(date) {
   );
   const coursesZeturf = zet ? zet.courses : [];
 
+  // On apparie d'abord toutes les courses sans appel reseau : si Zeturf ne renvoie qu'une
+  // liste tronquee ou vide, on sait tout de suite qu'il faut passer aux cotes PMU.
+  const appariements = new Map();
+  for (const c of eligibles) appariements.set(`R${c.reunion}C${c.course}`, rapprocherCourse(c, coursesZeturf));
+  const nbApparies = [...appariements.values()].filter((a) => a.z).length;
+  const tauxApparies = eligibles.length ? nbApparies / eligibles.length : 0;
+  const zeturfInutilisable = !zet || eligibles.length === 0 || tauxApparies < 0.5;
+
   progression.total = eligibles.length;
   const traitees = await enSeries(eligibles, jourPasse ? Math.min(4, CONCURRENCE) : CONCURRENCE, async (c) => {
-    const appariement = rapprocherCourse(c, coursesZeturf);
+    const appariement = appariements.get(`R${c.reunion}C${c.course}`) || { z: null, methode: null, score: 0 };
     const z = appariement.z;
 
     const cle = `${date}|R${c.reunion}C${c.course}`;
@@ -289,7 +297,7 @@ async function construireEtat(date) {
 
     let cotesZ = cache.zCotes || { ok: false, cotes: {} };
     const zPerimees = !cache.zCotes || maintenant0 - (cache.tZCotes || 0) > delai;
-    if (z && zPerimees && (delai !== Infinity || !cache.zCotes)) {
+    if (z && !zeturfInutilisable && zPerimees && (delai !== Infinity || !cache.zCotes)) {
       try {
         cotesZ = await zeturf.cotesCourse(z.url);
         appels.zeturf += 1;
@@ -351,7 +359,19 @@ async function construireEtat(date) {
     }
 
     const runners = [...parNum.values()].sort((a, b) => a.num - b.num);
-    const selection = construireSelection(c.partantsDeclares, runners, reglagesReleve.partantsMinimum);
+    // Source des cotes pour cette course : Zeturf s'il en donne, PMU sinon. Aucune cote
+    // n'est inventee : si le PMU n'en donne pas non plus, la course reste sans selection.
+    const aCotesZeturf =
+      !zeturfInutilisable &&
+      cotesZ.ok &&
+      Object.values(cotesZ.cotes || {}).some((x) => typeof x.sg === 'number' && x.sg > 0);
+    const sourceCotes = aCotesZeturf ? 'zeturf' : 'pmu';
+    const selection = construireSelection(
+      c.partantsDeclares,
+      runners,
+      reglagesReleve.partantsMinimum,
+      sourceCotes
+    );
 
     const cleBase = `${date}|R${c.reunion}C${c.course}|${z ? z.slug : 'sans-zeturf'}`;
     for (const r of selection.runners) {
@@ -425,6 +445,8 @@ async function construireEtat(date) {
           }
         : null,
       raisonSansCotes,
+      sourceCotes,
+      cotesPmuReleveesA: cache.tCotes ? new Date(cache.tCotes).toISOString() : null,
       couplesPmu,
       arrivee,
       etatCourse,
@@ -476,6 +498,15 @@ async function construireEtat(date) {
       appels: { ...appels },
       version: VERSION,
       zeturfOk: !!zet,
+      zeturfInutilisable,
+      tauxApparies,
+      coursesSourcePmu: traitees.filter((x) => x && x.sourceCotes === 'pmu').length,
+      sourceCotes:
+        traitees.filter((x) => x && x.sourceCotes === 'pmu').length === 0
+          ? 'zeturf'
+          : traitees.every((x) => !x || x.sourceCotes === 'pmu')
+          ? 'pmu'
+          : 'mixte',
       dernierZeturfOk,
       joursPasses: joursPasses(dateParis()),
       reglages: reglagesReleve,

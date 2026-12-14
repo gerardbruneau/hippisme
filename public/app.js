@@ -326,6 +326,12 @@ function blocArrivee(course) {
 // Ligne de diagnostic : d'ou vient la cote Zeturf de cette course, et a quelle heure
 // elle a ete relevee. Sert a verifier en un coup d'oeil si l'appariement a marche.
 function ligneDiagnosticZeturf(course) {
+  if (course.sourceCotes === 'pmu') {
+    const releve = course.cotesPmuReleveesA ? heure(Date.parse(course.cotesPmuReleveesA), TZ_PARIS) : null;
+    return `<p class="diag-zeturf secours">Zeturf injoignable pour cette course : la sélection est calculée avec les cotes PMU${
+      releve ? ', relevées à ' + echappe(releve) : ''
+    }.</p>`;
+  }
   if (course.zeturf) {
     const releve = course.zeturf.releveA ? heure(Date.parse(course.zeturf.releveA), TZ_PARIS) : null;
     const methode = course.zeturf.methodeRapprochement || 'appariement';
@@ -397,9 +403,9 @@ function carteCourse(course, passe) {
           <th>Rang</th>
           <th>N°</th>
           <th>Cheval</th>
-          <th>Cote Zeturf SG</th>
+          <th>${course.sourceCotes === 'pmu' ? 'Cote Zeturf SG' : 'Cote Zeturf SG (décide)'}</th>
           <th class="col-large">Évolution</th>
-          <th class="col-pmu">PMU SG</th>
+          <th class="col-pmu">${course.sourceCotes === 'pmu' ? 'PMU SG (décide)' : 'PMU SG'}</th>
           <th class="col-option">ZEcouillon</th>
           <th class="col-option">ZEshow</th>
           <th class="col-option">Placé</th>
@@ -557,17 +563,34 @@ function rendre() {
       `<div class="message jour-passe"><strong>Journée passée.</strong> Les cotes affichées sont les cotes finales, figées à l'arrivée : la sélection est celle que la règle donnait au départ. Pas de rafraîchissement automatique sur un jour passé.</div>`
     );
   }
-  if (etat.resume && etat.resume.zeturfOk === false) {
+  const source = etat.resume && etat.resume.sourceCotes;
+  if (source === 'pmu' || source === 'mixte') {
     const dernier = etat.resume.dernierZeturfOk;
+    const quand = dernier
+      ? `Dernier relevé Zeturf réussi : ${echappe(heure(Date.parse(dernier), TZ_PARIS))} (heure de Paris).`
+      : 'Aucun relevé Zeturf réussi depuis le démarrage.';
+    const combien =
+      source === 'pmu'
+        ? 'Toutes les sélections sont calculées avec les cotes PMU.'
+        : `${etat.resume.coursesSourcePmu} course(s) sur ${etat.resume.coursesEligibles} calculée(s) avec les cotes PMU, les autres avec Zeturf.`;
     messages.push(
-      `<div class="message zeturf-ko"><strong>Zeturf ne répond pas depuis cet ordinateur.</strong> ${
-        dernier
-          ? `Dernier relevé Zeturf réussi : ${echappe(heure(Date.parse(dernier), TZ_PARIS))} (heure de Paris).`
-          : "Aucun relevé Zeturf réussi depuis le démarrage."
-      } Les cotes Zeturf manquent donc pour toutes les courses ; celles du PMU restent affichées pour comparaison. Le bouton « Tester Zeturf » ci-dessus donne le code de réponse exact.</div>`
+      `<div class="message cotes-pmu"><strong>Cotes PMU — Zeturf injoignable.</strong> ${echappe(
+        combien
+      )} La règle ne change pas : les 8 cotes les plus basses, puis 6, 7 ou 8 chevaux selon le nombre de partants. ${quand} Le bouton « Tester Zeturf » ci-dessus donne le code de réponse exact.</div>`
+    );
+  } else if (etat.resume && etat.resume.zeturfOk === false) {
+    messages.push(
+      `<div class="message zeturf-ko"><strong>Zeturf ne répond pas depuis cet ordinateur.</strong> Aucune cote n'est disponible, ni chez Zeturf ni chez le PMU, pour l'instant.</div>`
     );
   }
-  for (const a of etat.avertissements || []) messages.push(`<div class="message avertissement">${echappe(a)}</div>`);
+  const avertissements = (etat.avertissements || []).filter((a) => {
+    // Le badge « Cotes PMU » dit deja, mieux, que Zeturf est injoignable.
+    if (source === 'pmu' || source === 'mixte') {
+      return !/^(programme Zeturf indisponible|cotes Zeturf indisponibles pour cette journee)/.test(a);
+    }
+    return true;
+  });
+  for (const a of avertissements) messages.push(`<div class="message avertissement">${echappe(a)}</div>`);
   for (const e of (etat.erreurs || []).slice(-4)) messages.push(`<div class="message">${echappe(e)}</div>`);
   el.messages.innerHTML = messages.join('');
 
