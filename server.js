@@ -33,6 +33,20 @@ function normaliserReglages(brut) {
   };
 }
 
+function cheminEtatJour(date) {
+  return path.join(DATA_DIR, `etat-${date}.json`);
+}
+
+function lireEtatJour(date) {
+  try {
+    const brut = JSON.parse(fs.readFileSync(cheminEtatJour(date), 'utf8'));
+    if (brut && brut.ok && brut.date === date) return brut;
+  } catch (e) {
+    // pas de cache, ou cache illisible : on refera le releve
+  }
+  return null;
+}
+
 function chargerReglages() {
   try {
     return normaliserReglages(JSON.parse(fs.readFileSync(CHEMIN_REGLAGES, 'utf8')));
@@ -83,6 +97,9 @@ const appels = { pmu: 0, zeturf: 0 };
 
 // Cache par course : on ne redemande au PMU que ce qui a pu changer. Sans cela, un releve
 // toutes les 45 s envoyait plus de 150 requetes au PMU, qui finissait par bloquer l'acces.
+// Avancement du releve en cours, lu par la page pour afficher une barre de progression.
+const progression = { actif: false, date: null, fait: 0, total: 0 };
+
 const cacheCourses = new Map(); // cle -> { participants, tParticipants, cotes, tCotes, couples, tCouples, zCotes, tZCotes }
 
 // Cadence de relevé selon l'heure du départ : plus la course approche, plus on rafraîchit.
@@ -188,6 +205,10 @@ async function construireEtat(date) {
 
   appels.pmu = 0;
   appels.zeturf = 0;
+  progression.actif = true;
+  progression.date = date;
+  progression.fait = 0;
+  progression.total = 0;
   const prog = await pmu.programme(date);
   appels.pmu += 1;
   if (!prog) throw new Error('programme PMU indisponible');
@@ -208,7 +229,8 @@ async function construireEtat(date) {
   );
   const coursesZeturf = zet ? zet.courses : [];
 
-  const traitees = await enSeries(eligibles, jourPasse ? Math.min(3, CONCURRENCE) : CONCURRENCE, async (c) => {
+  progression.total = eligibles.length;
+  const traitees = await enSeries(eligibles, jourPasse ? Math.min(4, CONCURRENCE) : CONCURRENCE, async (c) => {
     const appariement = rapprocherCourse(c, coursesZeturf);
     const z = appariement.z;
 
@@ -375,6 +397,7 @@ async function construireEtat(date) {
     }
 
     cacheCourses.set(cle, cache);
+    progression.fait += 1;
 
     return {
       ...c,
@@ -463,6 +486,15 @@ async function rafraichir(force = false) {
       etat = nouveau;
       dernierRefresh = Date.now();
       sauverHistorique();
+      // Une journee passee ne bouge plus : on garde le releve sur disque pour que la
+      // deuxieme visite soit instantanee, sans aucun appel a PMU ni a Zeturf.
+      if (date < dateParis() && nouveau.ok) {
+        try {
+          fs.writeFileSync(cheminEtatJour(date), JSON.stringify(nouveau));
+        } catch (e) {
+          // un cache non ecrit ne doit jamais empecher l'affichage
+        }
+      }
     } catch (e) {
       etat = {
         ...etat,
@@ -472,6 +504,7 @@ async function rafraichir(force = false) {
       };
       dernierRefresh = Date.now();
     } finally {
+      progression.actif = false;
       enCours = null;
     }
     return etat;
@@ -542,6 +575,15 @@ const serveur = http.createServer(async (req, res) => {
       if (demandee && /^\d{4}-\d{2}-\d{2}$/.test(demandee) && demandee !== dateVoulue) {
         dateVoulue = demandee;
         dernierRefresh = 0;
+        const garde = demandee < dateParis() && url.searchParams.get('refresh') !== '1' ? lireEtatJour(demandee) : null;
+        if (garde) {
+          if (enCours) await enCours.catch(() => {});
+          etat = garde;
+          dernierRefresh = Date.now();
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify({ ...etat, ageMs: 0 }));
+          return;
+        }
         // Si un relevé tourne encore sur l'ancienne date (au demarrage par exemple), on le laisse
         // finir puis on relance : sinon la reponse melangerait deux journees.
         if (enCours) await enCours.catch(() => {});
@@ -575,6 +617,11 @@ const serveur = http.createServer(async (req, res) => {
       }
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ ok: true, reglages }));
+      return;
+    }
+    if (url.pathname === '/api/progression') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(progression));
       return;
     }
     if (url.pathname === '/api/health') {

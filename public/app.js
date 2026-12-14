@@ -197,10 +197,11 @@ function blocCombinaisons(course) {
   return `<div class="combinaisons">
       <span><strong>Les 2 premiers, quel que soit l'ordre</strong> (jumelé gagnant) : ${jumele} combinaison${
         jumele > 1 ? 's' : ''
-      }, <strong>${euros(jumele)}</strong> à 1 €</span>
+      } · couverture <strong>${jumele} €</strong> · rentable si le rapport dépasse <strong>${jumele} €</strong></span>
       <span><strong>Les 3 premiers, quel que soit l'ordre</strong> (trio) : ${trio} combinaison${
         trio > 1 ? 's' : ''
-      }, <strong>${euros(trio)}</strong> à 1 €</span>
+      } · couverture <strong>${trio} €</strong> · rentable si le rapport dépasse <strong>${trio} €</strong></span>
+      <span class="combinaisons-moyenne">Moyenne sur 14 jours (406 courses) : il faudrait en moyenne 25 € en couplé gagnant, 20 € en couplé placé et 68 € en trio pour couvrir la mise.</span>
     </div>`;
 }
 
@@ -476,8 +477,8 @@ function rendre() {
   const courses = (etat.courses || []).filter(filtre).sort(comparerParDepart);
 
   el.compteurs.innerHTML = [
-    `<span class="pastille">Courses du jour <strong>${etat.resume?.coursesDuJour ?? 0}</strong></span>`,
-    `<span class="pastille">Éligibles (${reglages().coursesFrancaisesSeulement ? 'France' : 'toutes'}, ${reglages().partantsMinimum}+) <strong>${etat.resume?.coursesEligibles ?? 0}</strong></span>`,
+    `<span class="pastille">Courses au programme <strong>${etat.resume?.coursesDuJour ?? 0}</strong></span>`,
+    `<span class="pastille">Retenues par les filtres (${reglages().coursesFrancaisesSeulement ? 'France' : 'toutes'}, ${reglages().partantsMinimum}+) <strong>${etat.resume?.coursesEligibles ?? 0}</strong></span>`,
     `<span class="pastille">Cotes ouvertes <strong>${etat.resume?.coursesAvecCotes ?? 0}</strong></span>`,
     `<span class="pastille">Affichées <strong>${courses.length}</strong></span>`,
     `<span class="pastille">Relevé en <strong>${etat.dureeMs ? (etat.dureeMs / 1000).toFixed(1) + ' s' : '—'}</strong></span>`,
@@ -568,10 +569,48 @@ function rendre() {
   }
 }
 
+let minuterieProgression = null;
+
+function arreterProgression() {
+  if (minuterieProgression) clearInterval(minuterieProgression);
+  minuterieProgression = null;
+  const zone = document.getElementById('progression');
+  if (zone) zone.hidden = true;
+}
+
+function demarrerProgression() {
+  const zone = document.getElementById('progression');
+  if (!zone) return;
+  const debut = Date.now();
+  let visible = false;
+  const peindre = (p) => {
+    if (!p || !p.actif || !p.total) return;
+    // Ne montrer que l'avancement de la journee demandee : au demarrage, le serveur
+    // peut encore finir le releve du jour en cours.
+    if (dateAffichee && p.date && p.date !== dateAffichee) return;
+    if (!visible && Date.now() - debut < 400) return;
+    visible = true;
+    zone.hidden = false;
+    const pct = Math.max(2, Math.round((p.fait / p.total) * 100));
+    document.getElementById('progression-texte').textContent = `Chargement des courses : ${p.fait} sur ${p.total}`;
+    document.getElementById("progression-barre").style.width = `${pct}%`;
+  };
+  const boucle = () => {
+    fetch('/api/progression', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then(peindre)
+      .catch(() => {});
+  };
+  boucle();
+  arreterProgression();
+  minuterieProgression = setInterval(boucle, 500);
+}
+
 async function charger(forcer = false) {
   if (chargement) return;
   chargement = true;
   el.bouton.disabled = true;
+  demarrerProgression();
   try {
     const params = new URLSearchParams();
     if (forcer) params.set('refresh', '1');
@@ -585,6 +624,7 @@ async function charger(forcer = false) {
   } finally {
     chargement = false;
     el.bouton.disabled = false;
+    arreterProgression();
   }
 }
 
@@ -699,7 +739,8 @@ el.bouton.addEventListener('click', () => charger(true));
 el.filtreEtat.addEventListener('change', rendre);
 el.filtreDate.addEventListener('change', () => {
   dateAffichee = el.filtreDate.value;
-  charger(true);
+  // Pas de refresh force : le serveur sert son cache disque pour une journee passee.
+  charger(false);
 });
 el.filtreHippodrome.addEventListener('change', rendre);
 

@@ -1160,3 +1160,43 @@ tr.retenu .num {
     margin-bottom: 1px;
   }
 }
+
+/* Barre de progression pendant le chargement d'une journee */
+.progression {
+  margin: 0 0 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--bord);
+  border-left: 6px solid var(--accent);
+  border-radius: 10px;
+  background: var(--carte);
+}
+
+.progression-texte {
+  margin: 0 0 9px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--texte);
+}
+
+.progression-fond {
+  height: 12px;
+  border-radius: 7px;
+  background: #ccd4da;
+  overflow: hidden;
+}
+
+.progression-barre {
+  height: 100%;
+  width: 2%;
+  border-radius: 7px;
+  background: var(--accent);
+  transition: width 0.25s linear;
+}
+
+.combinaisons-moyenne {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texte-2);
+}
