@@ -78,6 +78,23 @@ let historiqueDate = null;
 let enCours = null;
 let dernierRefresh = 0;
 let dateVoulue = null;
+// Compteur d'appels reseau du dernier releve, pour surveiller la charge envoyee au PMU.
+const appels = { pmu: 0, zeturf: 0 };
+
+// Cache par course : on ne redemande au PMU que ce qui a pu changer. Sans cela, un releve
+// toutes les 45 s envoyait plus de 150 requetes au PMU, qui finissait par bloquer l'acces.
+const cacheCourses = new Map(); // cle -> { participants, tParticipants, cotes, tCotes, couples, tCouples, zCotes, tZCotes }
+
+// Cadence de relevé selon l'heure du départ : plus la course approche, plus on rafraîchit.
+// Une course partie ne bouge plus : plus aucune requête pour elle.
+function delaiReleve(heureDepart, maintenant) {
+  if (!heureDepart) return 5 * 60 * 1000;
+  const avant = heureDepart - maintenant;
+  if (avant <= 0) return Infinity;
+  if (avant <= 20 * 60 * 1000) return 60 * 1000;
+  if (avant <= 90 * 60 * 1000) return 3 * 60 * 1000;
+  return 10 * 60 * 1000;
+}
 
 function dateParis(d = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(d);
@@ -169,13 +186,17 @@ async function construireEtat(date) {
   const erreurs = [];
   const avertissements = [];
 
+  appels.pmu = 0;
+  appels.zeturf = 0;
   const prog = await pmu.programme(date);
+  appels.pmu += 1;
   if (!prog) throw new Error('programme PMU indisponible');
 
   const jourPasse = date < dateParis();
   let zet = null;
   try {
     zet = await zeturf.programmeDuJour(date);
+    appels.zeturf += 1;
   } catch (e) {
     avertissements.push(`programme Zeturf indisponible : ${e.message}`);
   }
@@ -191,31 +212,59 @@ async function construireEtat(date) {
     const appariement = rapprocherCourse(c, coursesZeturf);
     const z = appariement.z;
 
-    let partants = [];
-    try {
-      partants = await pmu.participants(date, c.reunion, c.course);
-    } catch (e) {
-      erreurs.push(`partants PMU R${c.reunion}C${c.course} : ${e.message}`);
+    const cle = `${date}|R${c.reunion}C${c.course}`;
+    const cache = cacheCourses.get(cle) || {};
+    const maintenant0 = Date.now();
+    const delai = delaiReleve(c.heureDepart, maintenant0);
+
+    let partants = cache.participants || [];
+    const partantsPerimes = !cache.participants || maintenant0 - (cache.tParticipants || 0) > 10 * 60 * 1000;
+    if (partantsPerimes && (delai !== Infinity || !cache.participants)) {
+      try {
+        partants = await pmu.participants(date, c.reunion, c.course);
+        appels.pmu += 1;
+        cache.participants = partants;
+        cache.tParticipants = maintenant0;
+      } catch (e) {
+        erreurs.push(`partants PMU R${c.reunion}C${c.course} : ${e.message}`);
+      }
     }
 
-    let cotesPmu = { cotes: {} };
-    try {
-      cotesPmu = await pmu.rapportsSimpleGagnant(date, c.reunion, c.course);
-    } catch (e) {
-      erreurs.push(`cotes PMU R${c.reunion}C${c.course} : ${e.message}`);
+    let cotesPmu = cache.cotes || { cotes: {} };
+    const cotesPerimees = !cache.cotes || maintenant0 - (cache.tCotes || 0) > delai;
+    if (cotesPerimees && (delai !== Infinity || !cache.cotes)) {
+      try {
+        cotesPmu = await pmu.rapportsSimpleGagnant(date, c.reunion, c.course);
+        appels.pmu += 1;
+        cache.cotes = cotesPmu;
+        cache.tCotes = maintenant0;
+      } catch (e) {
+        erreurs.push(`cotes PMU R${c.reunion}C${c.course} : ${e.message}`);
+      }
     }
 
-    let couplesPmu = {};
-    try {
-      couplesPmu = await pmu.rapportsCoupleGagnant(date, c.reunion, c.course);
-    } catch (e) {
-      erreurs.push(`couplé PMU R${c.reunion}C${c.course} : ${e.message}`);
+    let couplesPmu = cache.couples || {};
+    const delaiCouples = Math.max(delai, 5 * 60 * 1000);
+    const couplesPerimes = !cache.couples || maintenant0 - (cache.tCouples || 0) > delaiCouples;
+    if (couplesPerimes && (delai !== Infinity || !cache.couples)) {
+      try {
+        couplesPmu = await pmu.rapportsCoupleGagnant(date, c.reunion, c.course);
+        appels.pmu += 1;
+        cache.couples = couplesPmu;
+        cache.tCouples = maintenant0;
+      } catch (e) {
+        erreurs.push(`couplé PMU R${c.reunion}C${c.course} : ${e.message}`);
+      }
     }
 
-    let cotesZ = { ok: false, cotes: {} };
-    if (z) {
+    let cotesZ = cache.zCotes || { ok: false, cotes: {} };
+    const zPerimees = !cache.zCotes || maintenant0 - (cache.tZCotes || 0) > delai;
+    if (z && zPerimees && (delai !== Infinity || !cache.zCotes)) {
       try {
         cotesZ = await zeturf.cotesCourse(z.url);
+        appels.zeturf += 1;
+        cache.zCotes = cotesZ;
+        cache.tZCotes = maintenant0;
       } catch (e) {
         erreurs.push(`cotes Zeturf R${c.reunion}C${c.course} : ${e.message}`);
       }
@@ -313,6 +362,8 @@ async function construireEtat(date) {
       etatCourse = 'imminent';
     }
 
+    cacheCourses.set(cle, cache);
+
     return {
       ...c,
       heureDepartZeturf: z ? z.departMs : null,
@@ -376,6 +427,7 @@ async function construireEtat(date) {
       hippodromes,
       zeturfCoursesListees: coursesZeturf.length,
       jourPasse,
+      appels: { ...appels },
       joursPasses: joursPasses(dateParis()),
       reglages: reglagesReleve,
     },
@@ -467,6 +519,13 @@ const serveur = http.createServer(async (req, res) => {
   try {
     if (url.pathname === '/api/state') {
       const demandee = url.searchParams.get('date');
+      if (!demandee && dateVoulue) {
+        // Sans date dans l'adresse, on revient a la journee en cours.
+        dateVoulue = null;
+        dernierRefresh = 0;
+        if (enCours) await enCours.catch(() => {});
+        await rafraichir(true);
+      }
       if (demandee && /^\d{4}-\d{2}-\d{2}$/.test(demandee) && demandee !== dateVoulue) {
         dateVoulue = demandee;
         dernierRefresh = 0;
