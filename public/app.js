@@ -168,35 +168,33 @@ function euros(valeur) {
   return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(valeur) + ' €';
 }
 
-function bandeauAJouer(course) {
-  const detail = `${course.seuil.nb ? course.seuil.nb + ' chevaux' : 'on ne joue pas'} · ${course.partantsDeclares} partants`;
+function ligneAJouer(course) {
   if (!course.cotesOuvertes) {
-    return `<div class="a-jouer attente">
-      <span class="a-jouer-libelle">À jouer</span>
-      <span class="a-jouer-numeros">en attente des cotes</span>
-      <span class="a-jouer-detail">${echappe(detail)}</span>
-    </div>`;
+    return `<span class="entete-a-jouer attente"><span class="entete-a-jouer-libelle">À jouer</span>
+      <span class="entete-a-jouer-numeros">en attente des cotes</span></span>`;
   }
   const n = course.retenus.length;
   const numeros = n ? course.retenus.join(' - ') : 'aucun cheval';
+  return `<span class="entete-a-jouer">
+      <span class="entete-a-jouer-libelle">À jouer</span>
+      <span class="entete-a-jouer-numeros">${echappe(numeros)}</span>
+      <span class="entete-a-jouer-detail">${n} chevaux</span>
+    </span>`;
+}
+
+function blocCombinaisons(course) {
+  if (!course.cotesOuvertes) return '';
+  const n = course.retenus.length;
+  if (n < 2) return '';
   const jumele = combinaisons(n, 2);
   const trio = combinaisons(n, 3);
-  return `<div class="a-jouer">
-      <span class="a-jouer-libelle">À jouer</span>
-      <span class="a-jouer-numeros">${echappe(numeros)}</span>
-      <span class="a-jouer-detail">${echappe(detail)}</span>
-      ${
-        n >= 2
-          ? `<div class="a-jouer-combinaisons">
-        <span>Jumelé gagnant : <strong>${jumele}</strong> combinaison${jumele > 1 ? 's' : ''}, <strong>${euros(
-              jumele
-            )}</strong> à 1 € la combinaison</span>
-        <span>Trio : <strong>${trio}</strong> combinaison${trio > 1 ? 's' : ''}, <strong>${euros(
-              trio
-            )}</strong> à 1 € la combinaison</span>
-      </div>`
-          : ''
-      }
+  return `<div class="combinaisons">
+      <span>Jumelé gagnant : <strong>${jumele}</strong> combinaison${jumele > 1 ? 's' : ''}, <strong>${euros(
+        jumele
+      )}</strong> à 1 € la combinaison</span>
+      <span>Trio : <strong>${trio}</strong> combinaison${trio > 1 ? 's' : ''}, <strong>${euros(
+        trio
+      )}</strong> à 1 € la combinaison</span>
     </div>`;
 }
 
@@ -223,6 +221,36 @@ function couplesPmu(course) {
   </div>`;
 }
 
+// Etat deplie / replie des courses : garde d'un rendu a l'autre et d'un lancement
+// a l'autre, pour qu'une course ouverte le reste apres un rafraichissement.
+const CLE_OUVERTES = 'hippisme-courses-ouvertes';
+let coursesOuvertes = new Set();
+try {
+  const brut = JSON.parse(localStorage.getItem(CLE_OUVERTES) || '[]');
+  if (Array.isArray(brut)) coursesOuvertes = new Set(brut);
+} catch {
+  coursesOuvertes = new Set();
+}
+
+function estOuverte(cle) {
+  return coursesOuvertes.has(cle);
+}
+
+function basculerCourse(carte) {
+  const cle = carte.dataset.cle;
+  const ouverte = carte.classList.toggle('ouverte');
+  carte.classList.toggle('repliee', !ouverte);
+  const bouton = carte.querySelector('.carte-entete');
+  if (bouton) bouton.setAttribute('aria-expanded', ouverte ? 'true' : 'false');
+  const bascule = carte.querySelector('.bascule');
+  if (bascule) bascule.textContent = ouverte ? 'Replier' : 'Déplier';
+  if (ouverte) coursesOuvertes.add(cle);
+  else coursesOuvertes.delete(cle);
+  try {
+    localStorage.setItem(CLE_OUVERTES, JSON.stringify([...coursesOuvertes]));
+  } catch {}
+}
+
 function carteCourse(course) {
   const lignes = course.runners
     .map((r) => ligneRunner(r, course.series ? course.series[r.num] : null))
@@ -240,11 +268,13 @@ function carteCourse(course) {
     ? `${course.nbCotes} chevaux cotés sur ${course.partantsDeclares}`
     : (course.raisonSansCotes || 'aucune cote');
 
-  return `<article class="carte" data-etat="${course.etatCourse}" data-hippodrome="${echappe(course.hippodrome)}">
-    <div class="carte-entete">
+  const cle = `${course.date || ''}|R${course.reunion}C${course.course}`;
+  const ouvert = estOuverte(cle);
+  return `<article class="carte${ouvert ? ' ouverte' : ' repliee'}" data-etat="${course.etatCourse}" data-hippodrome="${echappe(course.hippodrome)}" data-cle="${echappe(cle)}">
+    <button class="carte-entete" type="button" aria-expanded="${ouvert ? 'true' : 'false'}">
       <div class="carte-titre">
         <span class="numero-course">R${course.reunion}C${course.course}</span>
-        <h3>${echappe(course.hippodrome)} · ${echappe(course.libelle)}</h3>
+        <span class="titre-course">${echappe(course.hippodrome)} · ${echappe(course.libelle)}</span>
         <span class="details-course">
           ${heure(course.heureDepart, TZ_PARIS)} Paris · ${heure(course.heureDepart, TZ_MEXICO)} Mexico ·${
             course.pays && course.pays !== 'FRA' ? ' ' + echappe(course.pays) + ' ·' : ''
@@ -258,8 +288,11 @@ function carteCourse(course) {
         <span class="badge seuil">${course.seuil.nb ? course.seuil.nb + ' chevaux' : 'on ne joue pas'}</span>
         <span class="compte-a-rebours">${compteARebours(course.heureDepart)}</span>
       </div>
-    </div>
-    ${bandeauAJouer(course)}
+      ${ligneAJouer(course)}
+      <span class="bascule">${ouvert ? 'Replier' : 'Déplier'}</span>
+    </button>
+    <div class="carte-corps">
+    ${blocCombinaisons(course)}
     ${couplesPmu(course)}
     <div class="tableau">
     <table>
@@ -290,7 +323,21 @@ function carteCourse(course) {
       }
       ${lien}
     </div>
+    </div>
   </article>`;
+}
+
+// Meme regle de tri que le serveur : heure de depart croissante, puis hippodrome et
+// numero de course. La liste affichee reste chronologique quel que soit le filtre.
+function comparerParDepart(a, b) {
+  const ta = Number.isFinite(a.heureDepart) ? a.heureDepart : Infinity;
+  const tb = Number.isFinite(b.heureDepart) ? b.heureDepart : Infinity;
+  if (ta !== tb) return ta - tb;
+  const ha = String(a.hippodrome || '');
+  const hb = String(b.hippodrome || '');
+  if (ha !== hb) return ha.localeCompare(hb, 'fr');
+  if ((a.reunion || 0) !== (b.reunion || 0)) return (a.reunion || 0) - (b.reunion || 0);
+  return (a.course || 0) - (b.course || 0);
 }
 
 function filtre(course) {
@@ -334,7 +381,7 @@ function messageVide(etat) {
 function rendre() {
   if (!etatCourant) return;
   const etat = etatCourant;
-  const courses = (etat.courses || []).filter(filtre);
+  const courses = (etat.courses || []).filter(filtre).sort(comparerParDepart);
 
   el.compteurs.innerHTML = [
     `<span class="pastille">Courses du jour <strong>${etat.resume?.coursesDuJour ?? 0}</strong></span>`,
@@ -518,6 +565,13 @@ document.getElementById('bouton-theme').addEventListener('click', () => {
   const sombre = !document.body.classList.contains('sombre');
   localStorage.setItem(CLE_THEME, sombre ? 'sombre' : 'clair');
   appliquerTheme(sombre);
+});
+
+el.courses.addEventListener('click', (evenement) => {
+  const bouton = evenement.target.closest('.carte-entete');
+  if (!bouton) return;
+  const carte = bouton.closest('article.carte');
+  if (carte) basculerCourse(carte);
 });
 
 el.bouton.addEventListener('click', () => charger(true));

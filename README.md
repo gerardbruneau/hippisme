@@ -15,6 +15,10 @@ en continu, sélection recalculée à chaque relevé.
   pour comparaison et n'entre pas dans la règle.
 - Le nombre de partants peut changer jusqu'au départ : la sélection est recalculée à chaque relevé et le seuil
   appliqué est affiché sur chaque course.
+- La liste est triée par heure de départ croissante (la première course à partir en haut), avec un tri explicite
+  côté serveur et côté page : heure de départ, puis hippodrome et numéro de course pour départager les égalités.
+- Les courses sont repliées par défaut ; un clic sur l'en-tête déplie le tableau. L'état ouvert/fermé est gardé
+  dans le navigateur (`localStorage`) et survit au rafraîchissement.
 
 ## Sources de données
 

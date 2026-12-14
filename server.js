@@ -131,6 +131,22 @@ async function enSeries(items, limite, worker) {
   return resultats;
 }
 
+// Ordre garanti de la liste : heure de depart croissante, la course qui part le
+// plus tot en haut. L'horodatage est absolu, donc l'ordre est le meme en heure de
+// Paris qu'en heure de Mexico. Une course sans heure connue passe a la fin au lieu
+// de remonter en tete, et a heure egale on tranche par hippodrome puis par numero
+// de course : l'ordre ne bouge plus d'un releve a l'autre.
+function comparerParDepart(a, b) {
+  const ta = Number.isFinite(a.heureDepart) ? a.heureDepart : Infinity;
+  const tb = Number.isFinite(b.heureDepart) ? b.heureDepart : Infinity;
+  if (ta !== tb) return ta - tb;
+  const ha = String(a.hippodrome || '');
+  const hb = String(b.hippodrome || '');
+  if (ha !== hb) return ha.localeCompare(hb, 'fr');
+  if ((a.reunion || 0) !== (b.reunion || 0)) return (a.reunion || 0) - (b.reunion || 0);
+  return (a.course || 0) - (b.course || 0);
+}
+
 async function construireEtat(date) {
   const debut = Date.now();
   // On fige les reglages du releve : si l'utilisateur les change pendant le releve,
@@ -313,7 +329,7 @@ async function construireEtat(date) {
     };
   });
 
-  const courses = traitees.filter(Boolean).sort((a, b) => (a.heureDepart || 0) - (b.heureDepart || 0));
+  const courses = traitees.filter(Boolean).sort(comparerParDepart);
   const parHippodrome = new Map();
   for (const c of prog.courses) {
     if (porteePays && c.pays !== porteePays) continue;

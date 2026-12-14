@@ -59,9 +59,20 @@ secondes. Le bouton « Rafraîchir maintenant » force un relevé immédiat.
 - Chaque course : hippodrome, numéro, nom du prix, heure de départ à Paris et à Mexico, discipline, distance,
   nombre de partants déclarés, seuil appliqué, compte à rebours et état des cotes.
 
-En haut de chaque course, une ligne **À jouer** donne directement les numéros à jouer, en gros caractères, avec
-le nombre de chevaux et le nombre de partants à côté. Sur la même ligne, elle donne le nombre de combinaisons et
-le coût à 1 € la combinaison :
+La liste est dans l'ordre des départs : la course qui part en premier est en haut, en heure de Paris. Cet ordre
+ne change pas quand on choisit un hippodrome, quand on affiche toutes les courses, ni après un rafraîchissement.
+
+Les courses sont **repliées** par défaut. Chacune tient sur une seule ligne d'en-tête qui donne tout : numéro de
+réunion et de course, hippodrome, nom du prix, heures de Paris et de Mexico, discipline, distance, nombre de
+partants, état des cotes, seuil appliqué, compte à rebours, et les chevaux **À jouer** en gros caractères.
+
+Un clic n'importe où sur l'en-tête (ou sur le bouton **Déplier**) ouvre la course et montre le tableau, les
+combinaisons et les cotes de couplé du PMU. Un second clic la referme. Une course laissée ouverte le reste après
+un rafraîchissement et au lancement suivant.
+
+En haut de chaque course, la ligne **À jouer** donne directement les numéros à jouer, en gros caractères, avec
+le nombre de chevaux à côté. Elle reste visible quand la course est repliée. Une fois la course dépliée, elle
+donne aussi le nombre de combinaisons et le coût à 1 € la combinaison :
 
 - **Jumelé gagnant** : 15 combinaisons pour 6 chevaux, 21 pour 7, 28 pour 8.
 - **Trio** : 20 combinaisons pour 6 chevaux, 35 pour 7, 56 pour 8.

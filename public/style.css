@@ -292,12 +292,58 @@ body.sombre .message.avertissement {
 .carte-entete {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 12px;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 18px;
+  width: 100%;
+  padding: 13px 18px;
   background: var(--carte-entete);
+  border: 0;
   border-bottom: 2px solid var(--bord);
+  border-radius: 0;
+  color: var(--texte);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.carte-entete:hover {
+  background: var(--fond-2);
+}
+
+.carte.repliee .carte-entete {
+  border-bottom: 0;
+}
+
+/* Le mot Deplier / Replier : plus lisible qu'une icone seule. */
+.bascule {
+  flex: none;
+  padding: 6px 14px;
+  border: 2px solid var(--bord-fort);
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--texte);
+  background: var(--carte);
+  white-space: nowrap;
+}
+
+.carte.ouverte .bascule {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+body.sombre .carte.ouverte .bascule {
+  color: #04141a;
+}
+
+.carte-corps {
+  display: block;
+}
+
+.carte.repliee .carte-corps {
+  display: none;
 }
 
 .carte-titre {
@@ -305,9 +351,24 @@ body.sombre .message.avertissement {
   flex-wrap: wrap;
   gap: 10px;
   align-items: baseline;
+  order: 1;
+  flex: 1 1 420px;
+  min-width: 0;
 }
 
-.carte-titre h3 {
+.carte-entete .badges {
+  order: 2;
+}
+
+.carte-entete .bascule {
+  order: 3;
+}
+
+.carte-entete .entete-a-jouer {
+  order: 4;
+}
+
+.carte-titre .titre-course {
   margin: 0;
   font-size: 19px;
   font-weight: 700;
@@ -383,6 +444,44 @@ body.sombre .badge.zeturf_indisponible {
   color: var(--texte);
 }
 
+.entete-a-jouer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  flex-basis: 100%;
+  margin-top: -2px;
+}
+
+.entete-a-jouer-libelle {
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--texte-2);
+}
+
+.entete-a-jouer-numeros {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--texte);
+  font-variant-numeric: tabular-nums;
+}
+
+.entete-a-jouer.attente .entete-a-jouer-numeros {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--texte-2);
+}
+
+.entete-a-jouer-detail {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--texte);
+}
+
 .a-jouer {
   display: flex;
   flex-wrap: wrap;
@@ -426,18 +525,19 @@ body.sombre .badge.zeturf_indisponible {
   color: var(--texte);
 }
 
-.a-jouer-combinaisons {
-  flex-basis: 100%;
+.combinaisons {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 26px;
-  margin-top: 8px;
+  padding: 12px 18px;
+  background: var(--accent-clair);
+  border-bottom: 2px solid var(--accent);
   font-size: 16px;
   font-weight: 600;
   color: var(--texte);
 }
 
-.a-jouer-combinaisons strong {
+.combinaisons strong {
   font-size: 19px;
   font-weight: 800;
 }
@@ -683,12 +783,25 @@ tr.retenu .num {
   .a-jouer {
     padding: 12px 14px;
   }
-  .a-jouer-combinaisons {
+  .combinaisons {
     font-size: 15px;
     gap: 6px 18px;
+    padding: 11px 14px;
   }
-  .a-jouer-combinaisons strong {
+  .combinaisons strong {
     font-size: 17px;
+  }
+  .entete-a-jouer-numeros {
+    font-size: 23px;
+  }
+  .bascule {
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  /* Sur telephone, le bouton passe apres les numeros a jouer, aligne a droite. */
+  .carte-entete .bascule {
+    order: 5;
+    margin-left: auto;
   }
   .couples-pmu {
     padding: 10px 14px;
@@ -719,7 +832,7 @@ tr.retenu .num {
   .titre h1 {
     font-size: 24px;
   }
-  .carte-titre h3 {
+  .carte-titre .titre-course {
     font-size: 18px;
   }
   thead th.col-option,
