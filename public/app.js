@@ -13,6 +13,7 @@ const el = {
   messages: document.getElementById('messages'),
   filtreEtat: document.getElementById('filtre-etat'),
   filtreHippodrome: document.getElementById('filtre-hippodrome'),
+  filtreCouleurs: document.getElementById('filtre-couleurs'),
   filtreDate: document.getElementById('filtre-date'),
   contexte: document.getElementById('contexte-hippodrome'),
   bouton: document.getElementById('bouton-refresh'),
@@ -555,7 +556,26 @@ function comparerParDepart(a, b) {
   return (a.course || 0) - (b.course || 0);
 }
 
-function filtre(course) {
+// Les trois cases de la pastille : vert, orange, rouge. Toutes cochees au depart,
+// donc aucun filtrage tant qu'il n'en decoche pas une.
+let jourPasseCourant = false;
+
+function casesCouleur() {
+  return el.filtreCouleurs ? [...el.filtreCouleurs.querySelectorAll('input[type=checkbox]')] : [];
+}
+
+function couleursChoisies() {
+  const cases = casesCouleur();
+  const cochees = cases.filter((c) => c.checked).map((c) => c.value);
+  return { cochees, toutes: cases.length > 0 && cochees.length === cases.length };
+}
+
+function couleurDeCourse(course) {
+  const p = profilRapport(course);
+  return p ? p.couleur : null;
+}
+
+function filtreEtatHippodrome(course) {
   const choix = el.filtreEtat.value;
   if (choix === 'a_venir' && (!course.cotesOuvertes || course.etatCourse === 'partie')) return false;
   if (choix === 'cotes' && !course.cotesOuvertes) return false;
@@ -563,6 +583,31 @@ function filtre(course) {
   const hippo = el.filtreHippodrome.value;
   if (hippo && course.hippodrome !== hippo) return false;
   return true;
+}
+
+function filtre(course) {
+  if (!filtreEtatHippodrome(course)) return false;
+  // Sur un jour passe il n'y a pas de pastille : le filtre de couleur ne s'applique pas.
+  if (jourPasseCourant) return true;
+  const { cochees, toutes } = couleursChoisies();
+  if (toutes) return true;
+  const couleur = couleurDeCourse(course);
+  return !!couleur && cochees.includes(couleur);
+}
+
+// Le compte affiche dans chaque case : combien de courses de cette couleur avec les
+// autres filtres en cours. Il se met a jour a chaque rendu.
+function majComptesCouleurs(courses) {
+  if (!el.filtreCouleurs) return;
+  const comptes = { vert: 0, orange: 0, rouge: 0 };
+  for (const c of courses) {
+    const couleur = couleurDeCourse(c);
+    if (couleur && comptes[couleur] !== undefined) comptes[couleur] += 1;
+  }
+  for (const [couleur, nombre] of Object.entries(comptes)) {
+    const cible = el.filtreCouleurs.querySelector(`[data-compte="${couleur}"]`);
+    if (cible) cible.textContent = String(nombre);
+  }
 }
 
 function libelleFiltreEtat() {
@@ -590,7 +635,14 @@ function messageVide(etat) {
       libelleFiltreEtat()
     )} ».<br /><button type="button" id="bouton-tout-voir">Voir toutes les courses de ${echappe(hippo)}</button></p>`;
   }
-  return '<p class="vide">Aucune course ne correspond au filtre. Essayez « Toutes les courses éligibles », ou attendez l\'ouverture des cotes.</p>';
+  const { cochees, toutes } = couleursChoisies();
+  if (!toutes && cochees.length === 0) {
+    return '<p class="vide">Aucune couleur n\'est cochée dans le filtre <strong>Pastille</strong> : cochez au moins une couleur, ou les trois, pour revoir les courses.</p>';
+  }
+  const couleurActive = !toutes
+    ? ` Seules les courses dont la pastille est ${cochees.map((c) => LIBELLE_RAPPORT[c]).join(' ou ')} sont gardées.`
+    : '';
+  return `<p class="vide">Aucune course ne correspond au filtre. Essayez « Toutes les courses éligibles », ou attendez l\'ouverture des cotes.${couleurActive}</p>`;
 }
 
 let derniereDateRendue = '';
@@ -599,6 +651,10 @@ function rendre() {
   if (!etatCourant) return;
   const etat = etatCourant;
   const passe = !!(etat.resume && etat.resume.jourPasse);
+  jourPasseCourant = passe;
+  // Pas de pastille sur un jour passe : la case de filtre disparait avec elle.
+  if (el.filtreCouleurs) el.filtreCouleurs.hidden = passe;
+  majComptesCouleurs((etat.courses || []).filter(filtreEtatHippodrome));
   // Sur une journee passee, le filtre « a venir » ne montrerait rien : on bascule une fois sur
   // « toutes les courses » quand on arrive sur ce jour.
   if (passe && etat.date !== derniereDateRendue && el.filtreEtat.value === 'a_venir') {
@@ -909,6 +965,16 @@ el.courses.addEventListener('click', (evenement) => {
 
 el.bouton.addEventListener('click', () => charger(true));
 el.filtreEtat.addEventListener('change', rendre);
+
+// Cases de la pastille : on garde la classe « cochee » pour l'affichage, et on
+// redessine aussitot.
+for (const c of casesCouleur()) {
+  c.closest('.filtre-couleur').classList.toggle('cochee', c.checked);
+  c.addEventListener('change', () => {
+    c.closest('.filtre-couleur').classList.toggle('cochee', c.checked);
+    rendre();
+  });
+}
 const boutonTestZeturf = document.getElementById('bouton-test-zeturf');
 if (boutonTestZeturf) {
   boutonTestZeturf.addEventListener('click', async () => {
