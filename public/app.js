@@ -20,6 +20,12 @@ const el = {
   horlogeParis: document.getElementById('horloge-paris'),
   horlogeMexico: document.getElementById('horloge-mexico'),
   dernierReleve: document.getElementById('dernier-releve'),
+  boutonAnalyse: document.getElementById('bouton-analyse'),
+  analyse: document.getElementById('analyse'),
+  analyseCorps: document.getElementById('analyse-corps'),
+  analyseResume: document.getElementById('analyse-resume'),
+  analyseOnglets: document.getElementById('analyse-onglets'),
+  analyseFermer: document.getElementById('analyse-fermer'),
 };
 
 function echappe(valeur) {
@@ -1086,3 +1092,209 @@ setInterval(() => {
   if (etatCourant && etatCourant.resume && etatCourant.resume.jourPasse) return;
   charger(false);
 }, 30000);
+
+
+// ---- Page Analyse -----------------------------------------------------------
+// Deux portees : la journee affichee, et tout ce que le journal contient. Chaque
+// ligne porte son nombre de courses. Sous ANALYSE_MIN_COURSES courses, la ligne est
+// signalee comme trop mince pour conclure : un hippodrome vu quatre fois ne se
+// classe pas comme un hippodrome vu cent fois.
+const ANALYSE_MIN_COURSES = 20;
+
+const TRANCHES_PARTANTS = [
+  { libelle: '10 partants ou moins', test: (p) => p <= 10 },
+  { libelle: '11 à 14 partants', test: (p) => p > 10 && p <= 14 },
+  { libelle: '15 à 16 partants', test: (p) => p > 14 && p <= 16 },
+  { libelle: '17 partants et plus', test: (p) => p > 16 },
+];
+
+const TRANCHES_COTE = [
+  { libelle: '2,0 et moins', test: (c) => c <= 2 },
+  { libelle: '2,1 à 3,0', test: (c) => c > 2 && c <= 3 },
+  { libelle: '3,1 à 4,0', test: (c) => c > 3 && c <= 4 },
+  { libelle: '4,1 à 6,0', test: (c) => c > 4 && c <= 6 },
+  { libelle: 'plus de 6,0', test: (c) => c > 6 },
+];
+
+let journalAnalyse = null;
+let porteeAnalyse = 'jour';
+
+function lignesAnalyse() {
+  const toutes = (journalAnalyse || []).filter((l) => l.arrivee && l.arrivee.length >= 2);
+  if (porteeAnalyse === 'tout') return toutes;
+  const date = (etatCourant && etatCourant.date) || '';
+  return toutes.filter((l) => !date || l.date === date);
+}
+
+function agreger(lignes, cleDe) {
+  const groupes = new Map();
+  for (const l of lignes) {
+    const cle = cleDe(l);
+    if (cle == null || cle === '') continue;
+    let a = groupes.get(cle);
+    if (!a) {
+      a = { n: 0, g: 0, cout: 0, gain: 0 };
+      groupes.set(cle, a);
+    }
+    a.n += 1;
+    a.cout += Number(l.cout) || 0;
+    if (l.couvertureGagnante) {
+      a.g += 1;
+      a.gain += Number(l.gainCouverture) || 0;
+    }
+  }
+  return groupes;
+}
+
+function renduDe(a) {
+  return a.cout > 0 ? (100 * a.gain) / a.cout : null;
+}
+
+function tableauAnalyse(groupes, titre, titreColonne) {
+  const lignes = [...groupes.entries()].map(([libelle, a]) => ({ libelle, a }));
+  if (!lignes.length) return `<h3>${echappe(titre)}</h3><p class="analyse-vide">Rien à mesurer pour l'instant.</p>`;
+  lignes.sort((x, y) => (renduDe(y.a) || 0) - (renduDe(x.a) || 0) || y.a.n - x.a.n);
+  const corps = lignes
+    .map(({ libelle, a }) => {
+      const mince = a.n < ANALYSE_MIN_COURSES;
+      const r = renduDe(a);
+      return `<tr class="${mince ? 'mince' : ''}">
+      <td>${echappe(libelle)}${mince ? ' <span class="badge-mince">peu de courses</span>' : ''}</td>
+      <td class="nombre">${a.n}</td>
+      <td class="nombre">${Math.round((100 * a.g) / a.n)} %</td>
+      <td class="nombre">${r == null ? '—' : Math.round(r) + ' €'}</td>
+    </tr>`;
+    })
+    .join('');
+  return `<h3>${echappe(titre)}</h3>
+    <table class="tableau-analyse">
+      <thead><tr><th>${echappe(titreColonne || titre)}</th><th>Courses</th><th>Couple trouvé</th><th>Rendu pour 100 €</th></tr></thead>
+      <tbody>${corps}</tbody>
+    </table>`;
+}
+
+function blocCoursesPayees(lignes) {
+  const payees = lignes
+    .filter((l) => l.couvertureGagnante && Number(l.gainCouverture) > Number(l.cout))
+    .sort((a, b) => (Number(b.gainCouverture) || 0) - (Number(a.gainCouverture) || 0))
+    .slice(0, 8);
+  if (!payees.length) {
+    return `<h3>Les courses qui ont payé</h3><p class="analyse-vide">Aucune course n'a payé plus que sa mise sur cette portée.</p>`;
+  }
+  const corps = payees
+    .map(
+      (l) => `<tr>
+      <td>R${l.reunion}C${l.course} · ${echappe(l.hippodrome || '')}</td>
+      <td>${(l.arrivee || []).slice(0, 3).join(' - ')}</td>
+      <td class="nombre">${l.cout} €</td>
+      <td class="nombre">${(Number(l.gainCouverture) || 0).toFixed(2).replace('.', ',')} €</td>
+      <td class="nombre">+${Math.round((Number(l.gainCouverture) || 0) - Number(l.cout))} €</td>
+    </tr>`
+    )
+    .join('');
+  return `<h3>Les courses qui ont payé</h3>
+    <table class="tableau-analyse">
+      <thead><tr><th>Course</th><th>Arrivée</th><th>Mise</th><th>Rapport du couple</th><th>Bénéfice</th></tr></thead>
+      <tbody>${corps}</tbody>
+    </table>`;
+}
+
+function rendreAnalyse() {
+  if (!el.analyse || !el.analyseCorps) return;
+  const lignes = lignesAnalyse();
+  let cout = 0;
+  let gain = 0;
+  let gagne = 0;
+  for (const l of lignes) {
+    cout += Number(l.cout) || 0;
+    if (l.couvertureGagnante) {
+      gagne += 1;
+      gain += Number(l.gainCouverture) || 0;
+    }
+  }
+  const rendu = cout ? Math.round((100 * gain) / cout) : null;
+  const mince = lignes.length < ANALYSE_MIN_COURSES;
+  el.analyseResume.innerHTML = lignes.length
+    ? `<strong>${lignes.length} course${lignes.length > 1 ? 's' : ''}</strong> avec arrivée · couple trouvé <strong>${gagne}</strong> fois (${Math.round(
+        (100 * gagne) / lignes.length
+      )} %) · <strong>${cout.toFixed(0)} €</strong> misés · <strong>${rendu} € pour 100 €</strong>${
+        mince ? ' · <span class="badge-mince">trop peu de courses pour conclure</span>' : ''
+      }`
+    : `Aucune course avec arrivée dans le journal pour cette portée.`;
+
+  const passes = lignes.filter((l) => l.favorisPasses && l.rapportEstime && l.rapportCoupleReel);
+  let noteErreur = '';
+  if (passes.length) {
+    const erreurs = passes
+      .map((l) => Math.abs(l.rapportEstime - l.rapportCoupleReel) / l.rapportCoupleReel)
+      .sort((a, b) => a - b);
+    const mediane = erreurs[Math.floor(erreurs.length / 2)];
+    noteErreur = `<p class="analyse-note">Sur les ${passes.length} course${passes.length > 1 ? 's' : ''} où les deux favoris sont passés, l'estimation s'est trompée de <strong>${Math.round(
+      mediane * 100
+    )} %</strong> en médiane${passes.length < ANALYSE_MIN_COURSES ? ", mais c'est trop peu pour en tirer une règle" : ''}.</p>`;
+  }
+
+  el.analyseCorps.innerHTML = [
+    tableauAnalyse(agreger(lignes, (l) => l.hippodrome), 'Hippodrome'),
+    tableauAnalyse(
+      agreger(lignes, (l) => {
+        const p = Number(l.partants);
+        if (!p) return null;
+        const t = TRANCHES_PARTANTS.find((x) => x.test(p));
+        return t ? t.libelle : null;
+      }),
+      'Nombre de partants'
+    ),
+    tableauAnalyse(
+      agreger(lignes, (l) => {
+        const f = (l.favoris || [])[0];
+        const c = f && Number(f.cotePmu);
+        if (!c) return null;
+        const t = TRANCHES_COTE.find((x) => x.test(c));
+        return t ? `Favori à ${t.libelle}` : null;
+      }),
+      'Tranche de cote du favori'
+    ),
+    tableauAnalyse(agreger(lignes, (l) => (l.couleur ? `Pastille ${l.couleur}` : null)), 'La pastille avait-elle raison ?', 'Pastille'),
+    noteErreur,
+    blocCoursesPayees(lignes),
+  ].join('');
+}
+
+async function chargerJournalAnalyse() {
+  try {
+    const reponse = await fetch('/api/journal-pastille', { cache: 'no-store' });
+    const donnees = await reponse.json();
+    journalAnalyse = (donnees.journal || []).map((entree) => (Array.isArray(entree) ? entree[1] : entree));
+  } catch (e) {
+    journalAnalyse = [];
+  }
+  rendreAnalyse();
+}
+
+function ouvrirAnalyse(ouvrir) {
+  if (!el.analyse) return;
+  const dejaOuverte = !el.analyse.hidden;
+  const doitOuvrir = ouvrir == null ? !dejaOuverte : ouvrir;
+  el.analyse.hidden = !doitOuvrir;
+  if (doitOuvrir) {
+    el.analyse.scrollIntoView({ block: 'start' });
+    if (!journalAnalyse) chargerJournalAnalyse();
+    else rendreAnalyse();
+  }
+}
+
+if (el.boutonAnalyse) el.boutonAnalyse.addEventListener('click', () => ouvrirAnalyse());
+if (el.analyseFermer) el.analyseFermer.addEventListener('click', () => ouvrirAnalyse(false));
+if (el.analyseOnglets) {
+  el.analyseOnglets.addEventListener('click', (evenement) => {
+    const bouton = evenement.target.closest('button[data-portee]');
+    if (!bouton) return;
+    porteeAnalyse = bouton.dataset.portee === 'tout' ? 'tout' : 'jour';
+    for (const b of el.analyseOnglets.querySelectorAll('button[data-portee]')) {
+      b.classList.toggle('actif', b === bouton);
+    }
+    if (journalAnalyse) rendreAnalyse();
+    else chargerJournalAnalyse();
+  });
+}
