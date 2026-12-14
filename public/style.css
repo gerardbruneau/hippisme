@@ -1256,3 +1256,170 @@ tr.retenu .num {
   background: #fff4d6;
   font-weight: 700;
 }
+
+/* ---- Pastille de rapport estime, dans l'en-tete de chaque course -------- */
+/* Couleur pleine et texte blanc : la couleur se lit avant le texte, et le
+   libelle (loin / proche / au niveau du cout) se comprend sans la couleur. */
+.pastille-rapport {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pastille-rapport .pastille-valeur {
+  font-variant-numeric: tabular-nums;
+}
+
+.pastille-rapport.rouge {
+  background: #b3261e;
+  border-color: #7c130d;
+  color: #ffffff;
+}
+
+.pastille-rapport.orange {
+  background: #a94d05;
+  border-color: #7a3703;
+  color: #ffffff;
+}
+
+.pastille-rapport.vert {
+  background: #14603a;
+  border-color: #0c4227;
+  color: #ffffff;
+}
+
+.pastille-rapport.inconnue {
+  background: var(--fond-2);
+  border-color: var(--bord-fort);
+  color: var(--texte-2);
+  font-weight: 700;
+}
+
+/* Le detail, sous la pastille : ce que la couleur veut dire, puis les chiffres
+   mesures sur 60 jours pour ce profil. */
+.bloc-rapport {
+  margin: 14px 18px 0;
+  padding: 12px 16px 12px 14px;
+  border-left: 8px solid var(--bord-fort);
+  border-radius: 8px;
+  background: var(--fond-2);
+  color: var(--texte);
+  font-size: 15px;
+}
+
+.bloc-rapport p {
+  margin: 0 0 6px;
+}
+
+.bloc-rapport p:last-child {
+  margin-bottom: 0;
+}
+
+.bloc-rapport .bloc-rapport-titre {
+  font-weight: 800;
+}
+
+.bloc-rapport.rouge {
+  border-left-color: #b3261e;
+  background: #fbe9e7;
+}
+
+.bloc-rapport.orange {
+  border-left-color: #a94d05;
+  background: #fdf0de;
+}
+
+.bloc-rapport.vert {
+  border-left-color: #14603a;
+  background: #e6f4ec;
+}
+
+body.sombre .bloc-rapport.rouge {
+  background: #3b1512;
+}
+
+body.sombre .bloc-rapport.orange {
+  background: #3a2810;
+}
+
+body.sombre .bloc-rapport.vert {
+  background: #10301f;
+}
+
+/* La legende, une seule fois, en haut de la page. */
+.legende-rapport {
+  margin: 16px 28px 0;
+  padding: 14px 18px 16px;
+  border: 2px solid var(--bord-fort);
+  border-radius: 12px;
+  background: var(--carte);
+  color: var(--texte);
+}
+
+.legende-rapport h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  color: var(--accent);
+}
+
+.legende-rapport p {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.legende-rapport ul {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.legende-rapport li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 15px;
+}
+
+.legende-rapport .pastille-rapport {
+  flex: none;
+}
+
+.legende-rapport .legende-avertissement {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 2px solid var(--bord);
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .legende-rapport {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+  .bloc-rapport {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .pastille-rapport {
+    font-size: 13px;
+    padding: 4px 10px;
+  }
+}
+
+.legende-rapport .legende-note {
+  color: var(--texte-2);
+  font-size: 14px;
+}
