@@ -167,6 +167,100 @@ function combinaisons(n, k) {
   return 0;
 }
 
+// ---- Pastille de rapport estime -----------------------------------------
+// But : lire d'un coup d'oeil ce que le couplé gagnant rapporterait si les deux
+// favoris passaient, compare au cout de la couverture complete de la selection.
+//
+// Le rapport est estime a partir des cotes de simple gagnant des deux favoris :
+//   rapport estime = 0,47 x cote favori x cote 2e favori
+// Le coefficient 0,47 vient de 60 jours de courses mesurees (15 octobre au
+// 13 decembre 2026, 1 339 courses, fichier « Analyse 60 jours - couverture
+// complete.csv ») : sur les 174 courses ou les deux favoris ont fini 1er et 2e,
+// le rapport reel du couplé gagnant vaut 0,47 fois le produit des deux cotes,
+// avec 12 % d'erreur mediane et 18 % d'erreur moyenne.
+// La formule theorique (1 - prelevement) / (p1 x p2) a ete testee sur les memes
+// courses : elle surestime le rapport de moitie (63 % d'erreur moyenne), parce
+// que les deux cotes de simple gagnant ne se multiplient pas comme deux
+// probabilites independantes. Elle n'est donc pas utilisee.
+const COEF_RAPPORT_COUPLE = 0.47;
+const SEUIL_ORANGE = 0.6; // part du cout de la couverture
+const SEUIL_VERT = 1.0;
+
+// Ce que ces trois profils ont vraiment donne sur les 60 jours mesures, avec les
+// seuils ci-dessus (couverture complete, mise de 1 € par combinaison).
+const PROFILS_MESURES = {
+  rouge: { gagnant: 71, rendu: 78, courses: 1051 },
+  orange: { gagnant: 51, rendu: 74, courses: 269 },
+  vert: { gagnant: 47, rendu: 66, courses: 19 },
+};
+
+const LIBELLE_RAPPORT = {
+  rouge: 'loin du coût',
+  orange: 'proche du coût',
+  vert: 'au niveau du coût',
+};
+
+const SENS_RAPPORT = {
+  rouge: 'le rapport attendu reste loin sous le coût de la couverture complète',
+  orange: 'le rapport attendu approche le coût de la couverture complète',
+  vert: 'le rapport attendu atteint le coût de la couverture complète',
+};
+
+function eurosArrondis(valeur) {
+  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(valeur)) + ' €';
+}
+
+// Deux favoris du champ, cotes PMU (toujours publiees, et c'est la source sur
+// laquelle le coefficient a ete mesure).
+function profilRapport(course) {
+  const n = (course.retenus || []).length;
+  if (n < 2) return null;
+  const cotes = (course.runners || [])
+    .filter((r) => r.statut === 'PARTANT' && typeof r.cotePmu === 'number' && r.cotePmu > 0)
+    .map((r) => r.cotePmu)
+    .sort((a, b) => a - b);
+  if (cotes.length < 2) return null;
+  const cout = combinaisons(n, 2);
+  const rapport = COEF_RAPPORT_COUPLE * cotes[0] * cotes[1];
+  const part = rapport / cout;
+  const couleur = part >= SEUIL_VERT ? 'vert' : part >= SEUIL_ORANGE ? 'orange' : 'rouge';
+  return { couleur, rapport, cout, part, coteFavori: cotes[0], coteDeuxieme: cotes[1] };
+}
+
+// La pastille de l'en-tete : la couleur d'abord, les deux montants ensuite.
+function pastilleRapport(course) {
+  const p = profilRapport(course);
+  if (!p) {
+    return `<span class="pastille-rapport inconnue">
+        <span class="pastille-libelle">rapport estimé</span>
+        <span class="pastille-valeur">cotes pas encore ouvertes</span>
+      </span>`;
+  }
+  return `<span class="pastille-rapport ${p.couleur}" title="Rapport estimé du couplé gagnant si les deux favoris passent : ${eurosArrondis(
+    p.rapport
+  )} pour ${eurosArrondis(p.cout)} misés.">
+        <span class="pastille-libelle">${LIBELLE_RAPPORT[p.couleur]}</span>
+        <span class="pastille-valeur">${eurosArrondis(p.rapport)} / ${eurosArrondis(p.cout)}</span>
+      </span>`;
+}
+
+// Le detail, sous la pastille : ce que la couleur veut dire, puis les chiffres
+// mesures sur 60 jours pour ce profil.
+function blocRapport(course) {
+  const p = profilRapport(course);
+  if (!p) return '';
+  const mesure = PROFILS_MESURES[p.couleur];
+  return `<div class="bloc-rapport ${p.couleur}">
+      <p class="bloc-rapport-titre">Pastille ${p.couleur} : ${SENS_RAPPORT[p.couleur]}.</p>
+      <p>Rapport estimé si les deux favoris passent : <strong>${eurosArrondis(p.rapport)}</strong> pour <strong>${eurosArrondis(
+    p.cout
+  )}</strong> misés (cotes PMU ${formateCote(p.coteFavori)} et ${formateCote(p.coteDeuxieme)}).</p>
+      <p>Sur 60 jours, ce profil de course a été gagnant <strong>${mesure.gagnant} fois sur 100</strong> et a rendu <strong>${
+    mesure.rendu
+  } € pour 100 €</strong> misés (${mesure.courses} courses mesurées, couverture complète).</p>
+    </div>`;
+}
+
 function euros(valeur) {
   return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(valeur) + ' €';
 }
@@ -375,6 +469,7 @@ function carteCourse(course, passe) {
         </span>
       </div>
       <div class="badges">
+        ${passe ? '' : pastilleRapport(course)}
         <span class="badge ${course.etatCourse}">${
           passe && course.etatCourse === 'partie' ? 'Arrivée' : LIBELLES_ETAT[course.etatCourse] || course.etatCourse
         }</span>
@@ -392,6 +487,7 @@ function carteCourse(course, passe) {
       <span class="bascule">${ouvert ? 'Replier' : 'Déplier'}</span>
     </button>
     <div class="carte-corps">
+    ${passe ? '' : blocRapport(course)}
     ${ligneDiagnosticZeturf(course)}
     ${blocArrivee(course)}
     ${blocCombinaisons(course)}
