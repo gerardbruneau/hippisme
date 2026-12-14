@@ -19,6 +19,9 @@ en continu, sélection recalculée à chaque relevé.
   côté serveur et côté page : heure de départ, puis hippodrome et numéro de course pour départager les égalités.
 - Les courses sont repliées par défaut ; un clic sur l'en-tête déplie le tableau. L'état ouvert/fermé est gardé
   dans le navigateur (`localStorage`) et survit au rafraîchissement.
+- Les 14 derniers jours sont consultables (`JOURS_PASSES` pour changer la profondeur). Sur un jour passé, les
+  cotes sont les cotes finales : la sélection est celle du départ, il n'y a pas de compte à rebours et la journée
+  n'est relevée qu'une fois.
 
 ## Sources de données
 
@@ -29,6 +32,7 @@ en continu, sélection recalculée à chaque relevé.
 | Cotes PMU simple gagnant | API PMU | `/R{n}/C{n}/rapports/SIMPLE_GAGNANT` |
 | Cotes PMU couplé gagnant | API PMU | `/R{n}/C{n}/rapports/E_COUPLE_GAGNANT` (liste souvent partielle) |
 | Cotes Zeturf (SG, placé, ZEcouillon, ZEshow) | Page publique de la course sur zeturf.fr | bloc `cotesInfos` présent dans la page |
+| Programme Zeturf d'un jour passé | Page `https://www.zeturf.fr/fr/reunion-du-jour/{date}/R1-...` | liste les courses du jour, toutes réunions confondues |
 
 Aucun compte, aucune clé, aucune session. On n'utilise que les pages publiques de Zeturf : l'endpoint interne
 `/api/cotes` est exclu par le `robots.txt` du site et n'est jamais appelé.

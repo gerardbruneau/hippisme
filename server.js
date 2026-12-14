@@ -147,6 +147,20 @@ function comparerParDepart(a, b) {
   return (a.course || 0) - (b.course || 0);
 }
 
+// Les journees passees proposees dans le selecteur : les 14 jours qui precedent aujourd'hui (Paris).
+// La profondeur est une simple constante, pour pouvoir remonter plus loin plus tard.
+const JOURS_PASSES_PROPOSES = Number(process.env.JOURS_PASSES || 14);
+
+function joursPasses(isoAujourdhui) {
+  const liste = [];
+  const base = new Date(`${isoAujourdhui}T12:00:00Z`);
+  for (let i = 1; i <= JOURS_PASSES_PROPOSES; i += 1) {
+    const d = new Date(base.getTime() - i * 24 * 3600 * 1000);
+    liste.push(d.toISOString().slice(0, 10));
+  }
+  return liste.reverse(); // du plus ancien au plus recent
+}
+
 async function construireEtat(date) {
   const debut = Date.now();
   // On fige les reglages du releve : si l'utilisateur les change pendant le releve,
@@ -158,16 +172,14 @@ async function construireEtat(date) {
   const prog = await pmu.programme(date);
   if (!prog) throw new Error('programme PMU indisponible');
 
+  const jourPasse = date < dateParis();
   let zet = null;
-  if (date === dateParis()) {
-    try {
-      zet = await zeturf.programmeDuJour(date);
-    } catch (e) {
-      avertissements.push(`programme Zeturf indisponible : ${e.message}`);
-    }
-  } else {
-    avertissements.push('cotes Zeturf disponibles pour la journee en cours uniquement');
+  try {
+    zet = await zeturf.programmeDuJour(date);
+  } catch (e) {
+    avertissements.push(`programme Zeturf indisponible : ${e.message}`);
   }
+  if (!zet) avertissements.push('cotes Zeturf indisponibles pour cette journee');
 
   const porteePays = reglagesReleve.coursesFrancaisesSeulement ? 'FRA' : null;
   const eligibles = prog.courses.filter(
@@ -175,7 +187,7 @@ async function construireEtat(date) {
   );
   const coursesZeturf = zet ? zet.courses : [];
 
-  const traitees = await enSeries(eligibles, CONCURRENCE, async (c) => {
+  const traitees = await enSeries(eligibles, jourPasse ? Math.min(3, CONCURRENCE) : CONCURRENCE, async (c) => {
     const appariement = rapprocherCourse(c, coursesZeturf);
     const z = appariement.z;
 
@@ -363,6 +375,8 @@ async function construireEtat(date) {
       datesDisponibles: prog.datesDisponibles,
       hippodromes,
       zeturfCoursesListees: coursesZeturf.length,
+      jourPasse,
+      joursPasses: joursPasses(dateParis()),
       reglages: reglagesReleve,
     },
     erreurs,
@@ -373,6 +387,9 @@ async function construireEtat(date) {
 async function rafraichir(force = false) {
   if (enCours) return enCours;
   if (!force && Date.now() - dernierRefresh < 15000) return etat;
+  // Une journee passee ne bouge plus : on ne relance pas de releve automatique.
+  const dateDemandee = dateVoulue || dateParis();
+  if (!force && dateDemandee < dateParis() && etat.ok && etat.date === dateDemandee) return etat;
   enCours = (async () => {
     const date = dateVoulue || dateParis();
     chargerHistorique(date);
@@ -453,6 +470,9 @@ const serveur = http.createServer(async (req, res) => {
       if (demandee && /^\d{4}-\d{2}-\d{2}$/.test(demandee) && demandee !== dateVoulue) {
         dateVoulue = demandee;
         dernierRefresh = 0;
+        // Si un relevé tourne encore sur l'ancienne date (au demarrage par exemple), on le laisse
+        // finir puis on relance : sinon la reponse melangerait deux journees.
+        if (enCours) await enCours.catch(() => {});
         await rafraichir(true);
       }
       if (url.searchParams.get('refresh') === '1') await rafraichir(true);

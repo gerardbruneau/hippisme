@@ -50,7 +50,9 @@ function heureLongue(iso) {
   }).format(new Date(iso));
 }
 
-function compteARebours(ms) {
+function compteARebours(ms, passe) {
+  // Sur une journee passee, le badge d'etat dit deja « Arrivee » : pas de compte a rebours.
+  if (passe) return '';
   if (!ms) return '';
   const diff = ms - Date.now();
   if (diff <= 0) return 'partie';
@@ -255,7 +257,7 @@ function basculerCourse(carte) {
   } catch {}
 }
 
-function carteCourse(course) {
+function carteCourse(course, passe) {
   const lignes = course.runners
     .map((r) => ligneRunner(r, course.series ? course.series[r.num] : null))
     .join('');
@@ -288,11 +290,13 @@ function carteCourse(course) {
         </span>
       </div>
       <div class="badges">
-        <span class="badge ${course.etatCourse}">${LIBELLES_ETAT[course.etatCourse] || course.etatCourse}</span>
+        <span class="badge ${course.etatCourse}">${
+          passe && course.etatCourse === 'partie' ? 'Arrivée' : LIBELLES_ETAT[course.etatCourse] || course.etatCourse
+        }</span>
         <span class="badge seuil${course.retenus.length ? '' : ' sans-selection'}">${
           course.retenus.length ? course.retenus.length + ' chevaux' : 'pas de sélection'
         }</span>
-        <span class="compte-a-rebours">${compteARebours(course.heureDepart)}</span>
+        <span class="compte-a-rebours">${compteARebours(course.heureDepart, passe)}</span>
       </div>
       ${ligneAJouer(course)}
       <span class="bascule">${ouvert ? 'Replier' : 'Déplier'}</span>
@@ -386,9 +390,18 @@ function messageVide(etat) {
   return '<p class="vide">Aucune course ne correspond au filtre. Essayez « Toutes les courses éligibles », ou attendez l\'ouverture des cotes.</p>';
 }
 
+let derniereDateRendue = '';
+
 function rendre() {
   if (!etatCourant) return;
   const etat = etatCourant;
+  const passe = !!(etat.resume && etat.resume.jourPasse);
+  // Sur une journee passee, le filtre « a venir » ne montrerait rien : on bascule une fois sur
+  // « toutes les courses » quand on arrive sur ce jour.
+  if (passe && etat.date !== derniereDateRendue && el.filtreEtat.value === 'a_venir') {
+    el.filtreEtat.value = 'toutes';
+  }
+  derniereDateRendue = etat.date || '';
   const courses = (etat.courses || []).filter(filtre).sort(comparerParDepart);
 
   el.compteurs.innerHTML = [
@@ -401,13 +414,21 @@ function rendre() {
 
   const dates = (etat.resume && etat.resume.datesDisponibles) || [];
   const datesIso = dates.map((d) => `${d.slice(4)}-${d.slice(2, 4)}-${d.slice(0, 2)}`);
+  const joursPasses = (etat.resume && etat.resume.joursPasses) || [];
   const jourCourant = etat.date || '';
-  el.filtreDate.innerHTML = datesIso
-    .map((d) => {
-      const libelle = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ_PARIS }).format(new Date(d + 'T12:00:00'));
-      return `<option value="${d}"${d === jourCourant ? ' selected' : ''}>${libelle}</option>`;
-    })
-    .join('');
+  const optionJour = (d) => {
+    const libelle = new Intl.DateTimeFormat('fr-FR', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      timeZone: TZ_PARIS,
+    }).format(new Date(d + 'T12:00:00'));
+    return `<option value="${d}"${d === jourCourant ? ' selected' : ''}>${libelle}</option>`;
+  };
+  el.filtreDate.innerHTML =
+    (joursPasses.length
+      ? `<optgroup label="Jours passés (cotes figées)">${joursPasses.map(optionJour).join('')}</optgroup>`
+      : '') + `<optgroup label="Aujourd'hui et à venir">${datesIso.map(optionJour).join('')}</optgroup>`;
 
   const listeHippo = (etat.resume && etat.resume.hippodromes) || [];
   const valeurActuelle = el.filtreHippodrome.value || el.filtreHippodrome.dataset.demande || '';
@@ -445,11 +466,16 @@ function rendre() {
   }
 
   const messages = [];
+  if (etat.resume && etat.resume.jourPasse) {
+    messages.push(
+      `<div class="message jour-passe"><strong>Journée passée.</strong> Les cotes affichées sont les cotes finales, figées à l'arrivée : la sélection est celle que la règle donnait au départ. Pas de rafraîchissement automatique sur un jour passé.</div>`
+    );
+  }
   for (const a of etat.avertissements || []) messages.push(`<div class="message avertissement">${echappe(a)}</div>`);
   for (const e of (etat.erreurs || []).slice(-4)) messages.push(`<div class="message">${echappe(e)}</div>`);
   el.messages.innerHTML = messages.join('');
 
-  el.courses.innerHTML = courses.length ? courses.map(carteCourse).join('') : messageVide(etat);
+  el.courses.innerHTML = courses.length ? courses.map((c) => carteCourse(c, passe)).join('') : messageVide(etat);
   const boutonToutVoir = document.getElementById('bouton-tout-voir');
   if (boutonToutVoir) {
     boutonToutVoir.addEventListener('click', () => {
@@ -622,4 +648,7 @@ setInterval(() => {
   }
 }, 5000);
 charger();
-setInterval(() => charger(false), 30000);
+setInterval(() => {
+  if (etatCourant && etatCourant.resume && etatCourant.resume.jourPasse) return;
+  charger(false);
+}, 30000);

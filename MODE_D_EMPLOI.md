@@ -48,8 +48,9 @@ secondes. Le bouton « Rafraîchir maintenant » force un relevé immédiat.
   mise en page : seules les couleurs changent.
 - Les compteurs : nombre de courses du jour, nombre de courses éligibles, nombre de courses dont les cotes
   sont ouvertes, nombre de courses affichées.
-- Le choix du jour : aujourd'hui par défaut, ou les jours suivants publiés par le PMU. Les jours suivants
-  affichent le programme et les partants, sans cotes : elles n'ouvrent que le jour de la course.
+- Le choix du jour : aujourd'hui par défaut, les jours suivants publiés par le PMU, et les 14 derniers jours.
+  Les jours suivants affichent le programme et les partants, sans cotes : elles n'ouvrent que le jour de la
+  course. Les jours passés sont regroupés en haut de la liste sous « Jours passés (cotes figées) ».
 - Le choix de l'hippodrome : la liste donne tous les hippodromes du jour avec, entre parenthèses, le nombre de
   courses qui respectent la règle des partants, par exemple « CHANTILLY (8) ». Une ligne de contexte rappelle
   ensuite, pour l'hippodrome choisi : le nombre de courses du jour, le nombre avec assez de partants, le nombre
@@ -101,7 +102,23 @@ Dans le tableau :
 Les chevaux retenus ont un liseré turquoise et un fond plus clair. Les chevaux classés de 9 à la fin sont en
 gris. Un cheval non partant apparaît estompé.
 
-## 4. Les états possibles d'une course
+## 4. Les journées passées
+
+Le sélecteur JOUR propose les 14 derniers jours en plus d'aujourd'hui. Sur une journée passée :
+
+- un bandeau l'annonce en haut de la page : les cotes affichées sont les cotes finales, figées à l'arrivée, et la
+  sélection montrée est celle que la règle donnait au départ ;
+- il n'y a plus de compte à rebours : le badge de la course écrit « Arrivée » ;
+- la journée est chargée une seule fois, sans rafraîchissement automatique (les cotes ne bougent plus, et le PMU
+  n'a pas à être sollicité pour rien). Le bouton « Rafraîchir maintenant » reste disponible ;
+- l'ordre des départs, les filtres, le choix de l'hippodrome et les réglages fonctionnent comme aujourd'hui ;
+- si la page d'une course n'existe plus chez Zeturf, la course s'affiche avec la mention correspondante et sans
+  sélection, plutôt qu'avec une sélection inventée.
+
+La profondeur d'archive est une constante du serveur (`JOURS_PASSES`, 14 par défaut) : la mettre à 30 ou 60
+suffit à remonter plus loin.
+
+## 5. Les états possibles d'une course
 
 - **Cotes ouvertes** : les cotes sont disponibles, la sélection est calculée.
 - **Départ imminent** : moins de 10 minutes avant le départ.
@@ -111,7 +128,7 @@ gris. Un cheval non partant apparaît estompé.
 - **Zeturf indisponible** : la course n'a pas pu être rapprochée de sa course Zeturf, ou la page n'a pas pu
   être lue. Les cotes PMU restent affichées, la sélection Zeturf n'est pas proposée.
 
-## 5. Ce qu'il faut savoir avant de jouer
+## 6. Ce qu'il faut savoir avant de jouer
 
 - Les cotes bougent jusqu'au départ. Un relevé a 30 à 60 secondes de retard sur Zeturf : vérifiez la cote
   affichée sur Zeturf avant de valider un pari.
@@ -122,7 +139,7 @@ gris. Un cheval non partant apparaît estompé.
   venir que de Zeturf.
 - Une cote basse n'est pas une prédiction. L'application applique votre règle, elle ne garantit aucun gain.
 
-## 6. La fenêtre Paramètres
+## 7. La fenêtre Paramètres
 
 Le bouton **Paramètres**, à côté de « Rafraîchir maintenant », ouvre une fenêtre avec deux réglages :
 
@@ -140,7 +157,7 @@ La fenêtre rappelle la règle des chevaux, qui ne change pas avec ces réglages
 chevaux, 15 à 16 donnent 7 chevaux, 17 et plus donnent 8 chevaux. Le minimum de partants décide seulement si la
 course est retenue.
 
-## 7. Réglages d'affichage et d'exécution
+## 8. Réglages d'affichage et d'exécution
 
 Les deux thèmes sont aussi lisibles l'un que l'autre : fond clair avec texte presque noir, ou fond sombre avec
 texte presque blanc, et des couleurs franches pour les cotes et les évolutions. La page déclare au navigateur
@@ -152,11 +169,12 @@ Dans le dossier, `server.js` accepte trois variables d'environnement :
 - `PORT` : le port (8099 par défaut).
 - `REFRESH_MS` : l'intervalle de relevé en millisecondes (45000 par défaut). Ne pas descendre sous 30000 :
   les pages Zeturf sont mises en cache 30 secondes, et une cadence trop rapide ne sert à rien.
-- `CONCURRENCE` : le nombre de requêtes simultanées (4 par défaut).
+- `CONCURRENCE` : le nombre de requêtes simultanées (4 par défaut, ramené à 3 sur une journée passée).
+- `JOURS_PASSES` : le nombre de jours passés proposés dans le sélecteur (14 par défaut).
 
 Exemple : `PORT=8100 REFRESH_MS=60000 node server.js`.
 
-## 8. En cas de problème
+## 9. En cas de problème
 
 - **Page blanche** : vérifier que le terminal affiche « Hippisme en ecoute sur http://localhost:8099 ».
 - **« Zeturf indisponible » sur toutes les courses** : la page Zeturf a peut-être changé de structure, ou le
